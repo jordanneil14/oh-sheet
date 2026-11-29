@@ -1,0 +1,988 @@
+<meta charset="utf-8">
+<title>Sheethead Gesture Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: one portrait card table. Bots seated round it, piles in the middle, your table cards and hand in the thumb zone. */
+:root {
+  --felt: #17483a;
+  --felt-deep: #0b2a22;
+  --line: rgba(236, 244, 238, 0.12);
+  --card: #f7f4ec;
+  --ink: #1d2124;
+  --red: #c23b3f;
+  --back: #7a2632;
+  --gold: #efbd4a;
+  --text: #ecf4ee;
+  --muted: rgba(236, 244, 238, 0.64);
+  --ui: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --idx: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  color-scheme: dark;
+}
+html { box-sizing: border-box; height: 100%; }
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--felt-deep);
+  color: var(--text);
+  font-family: var(--ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage {
+  position: relative;
+  max-width: 420px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(ellipse 90% 60% at 50% 42%, var(--felt) 0%, var(--felt-deep) 78%);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+
+/* Bots sit round the table: up the left side, across the top, down the right (play goes clockwise) */
+.tablearea { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.seats { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.seat { position: absolute; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px 7px; border-radius: 12px; border: 1px solid transparent; transition: border-color .2s, background-color .2s, opacity .3s; }
+.seat.active { border-color: var(--gold); background: rgba(239, 189, 74, .1); }
+.seat.out { opacity: .55; }
+.thinking { color: var(--gold); }
+.thinking i { font-style: normal; animation: dot 1.2s infinite; opacity: 0; }
+.thinking i:nth-child(2) { animation-delay: .2s; }
+.thinking i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 20%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .thinking i { animation: none; opacity: 1; } }
+.seat-top { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.name { font-weight: 600; font-size: 13.5px; line-height: 1.15; }
+.sub { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seat .mini { width: 27px; height: 39px; font-size: 3.7px; }
+.seat .minis { display: flex; gap: 2px; margin-top: 7px; padding-right: 4px; }
+.minipair { position: relative; width: 27px; height: 39px; }
+.minipair > .mini { position: absolute; left: 0; top: 0; }
+.minipair > .mini-up { transform: translate(4px, -7px); }
+.mini .back { border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--card), 0 1px 3px rgba(0, 0, 0, .35); }
+.fps { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-family: var(--idx); font-size: 13px; letter-spacing: .04em; color: var(--muted); font-variant-numeric: tabular-nums; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+.fps.slow { color: var(--gold); border-color: var(--gold); }
+
+/* Centre: piles */
+.centre { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 0; padding-top: 104px; }
+.has-sides .banner { max-width: calc(100% - 198px); font-size: 13.5px; }
+.piles { display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cap { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.deck, .burn { position: relative; width: 50px; height: 72px; }
+.deck .back { position: absolute; inset: 0; }
+.deck .back:nth-child(2) { transform: translate(2px, -2px); }
+.deck .back:nth-child(3) { transform: translate(4px, -4px); }
+.deck.empty .back { display: none; }
+.deck.empty { border-radius: 8px; border: 1.5px dashed var(--line); }
+.burn { border-radius: 8px; border: 1.5px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-family: var(--idx); font-size: 22px; }
+.burn.flash { animation: burn .7s ease-out; }
+@keyframes burn { 0% { box-shadow: 0 0 0 0 var(--gold); border-color: var(--gold); color: var(--gold); } 100% { box-shadow: 0 0 0 18px transparent; } }
+.pile { position: relative; width: 62px; height: 88px; transition: transform .15s; }
+.pile.empty { border-radius: 8px; border: 1.5px dashed var(--line); }
+.pile.flash { animation: burn .7s ease-out; border-radius: 8px; }
+.pile-slot { cursor: pointer; touch-action: manipulation; padding: 8px; margin: -8px; border-radius: 12px; outline: none; }
+.pile-slot:focus-visible { box-shadow: 0 0 0 2px var(--gold); }
+.pile-slot.tapped .pile { transform: scale(.94); transition: transform .08s; }
+.banner { min-height: 34px; padding: 7px 14px; border-radius: 999px; background: rgba(0, 0, 0, .22); font-size: 14px; text-align: center; max-width: 92%; }
+.banner.toast { background: var(--gold); color: var(--ink); font-weight: 600; }
+.ready { height: 44px; padding: 0 28px; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 600; font-size: 15px; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); font-variant-numeric: tabular-nums; }
+.ready:disabled { background: rgba(0, 0, 0, .25); color: var(--muted); border: 1px solid var(--line); box-shadow: none; cursor: default; }
+.mine[data-phase="swap"] .card-up { cursor: pointer; }
+.placed { animation: placed .28s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes placed { from { opacity: 0; translate: 0 30px; scale: .8; } }
+
+/* Your face-up / face-down cards */
+.mine { display: flex; justify-content: center; gap: 12px; padding: 15px 0 5px; min-height: 90px; }
+.stackpair { position: relative; width: 50px; height: 70px; }
+.stackpair.gone { visibility: hidden; }
+.stackpair > .small { position: absolute; left: 0; top: 0; }
+.stackpair > .card-up { transform: translate(6px, -12px); }
+.mine[data-phase="up"] { touch-action: none; }
+.mine[data-phase="up"] .card-up { cursor: grab; }
+.mine[data-phase="down"] .down { cursor: pointer; animation: beckon 1.4s ease-in-out infinite; }
+.mine[data-phase="down"] .down .back { box-shadow: inset 0 0 0 3px var(--card), 0 0 0 2px var(--gold), 0 3px 8px rgba(0, 0, 0, .35); }
+@keyframes beckon { 50% { transform: translateY(-4px); } }
+.small.sel::after { content: ""; position: absolute; inset: -3px; border-radius: 9px; border: 2.5px solid var(--gold); pointer-events: none; }
+.reveal .face { animation: flip .35s ease-out; }
+@keyframes flip { from { transform: rotateY(90deg); } }
+
+/* Hand */
+.hand { position: relative; flex: none; height: 196px; touch-action: none; cursor: grab; }
+.hand:active { cursor: grabbing; }
+.card { position: absolute; left: 50%; top: 56px; width: 74px; height: 106px; margin-left: -37px; font-size: 10px; transform-origin: 50% 130%; will-change: transform; }
+
+/* A card face, at any size (sized by font-size) */
+.face { position: absolute; inset: 0; border-radius: .9em; background: var(--card); color: var(--ink); box-shadow: 0 .15em 0 rgba(0, 0, 0, .18), 0 .7em 1.6em rgba(0, 0, 0, .38); display: grid; place-items: center; transition: filter .18s, box-shadow .18s; }
+.red .face { color: var(--red); }
+.power .face { box-shadow: inset 0 0 0 .2em var(--gold), 0 .15em 0 rgba(0, 0, 0, .18), 0 .7em 1.6em rgba(0, 0, 0, .38); }
+.corner { position: absolute; top: .55em; left: .65em; display: flex; flex-direction: column; align-items: center; line-height: .92; font-family: var(--idx); font-weight: 700; }
+.corner b { font-size: 2.3em; letter-spacing: -.02em; }
+.corner i { font-style: normal; font-size: 1.6em; }
+.corner.br { top: auto; left: auto; bottom: .55em; right: .65em; transform: rotate(180deg); }
+.pip { font-size: 3.6em; line-height: 1; }
+.dim .face { filter: brightness(.6) saturate(.55); box-shadow: 0 .1em 0 rgba(0, 0, 0, .12); }
+.card.sel::after { content: ""; position: absolute; inset: -.35em; border-radius: 1.2em; border: .3em solid var(--gold); pointer-events: none; }
+.shake .face { animation: shake .42s ease-in-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-.9em) rotate(-3deg); } 45% { transform: translateX(.8em) rotate(2deg); } 70% { transform: translateX(-.4em); } }
+.enter .face { animation: enter .32s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes enter { from { transform: scale(.6) translateY(1.5em); opacity: 0; } }
+
+.back { width: 100%; height: 100%; border-radius: 7px; background:
+  repeating-linear-gradient(45deg, rgba(239, 189, 74, .28) 0 2px, transparent 2px 7px),
+  repeating-linear-gradient(-45deg, rgba(239, 189, 74, .28) 0 2px, transparent 2px 7px), var(--back);
+  box-shadow: inset 0 0 0 3px var(--card), 0 3px 8px rgba(0, 0, 0, .35); }
+.mini { position: relative; width: 24px; height: 35px; font-size: 3.3px; }
+.mini .pip { display: none; }
+.mini .corner b { font-size: 3.4em; }
+.mini .corner i { font-size: 2.6em; }
+.mini .corner.br { display: none; }
+.small { position: relative; width: 50px; height: 70px; font-size: 6.75px; }
+.small .pip { font-size: 4.2em; }
+.small .corner.br { display: none; }
+.pcard { position: absolute; inset: 0; font-size: 8.4px; transition: transform .2s ease-out, opacity .2s; }
+.pcard.see-through { opacity: .5; }
+.flyer { position: fixed; width: 74px; height: 106px; font-size: 10px; z-index: 50; pointer-events: none; transform-origin: 50% 50%; }
+
+/* Actions */
+.actions { display: flex; gap: 10px; padding: 6px 14px 4px; }
+button { font: inherit; border: 0; cursor: pointer; color: inherit; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.botpick { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.botpick span { width: 38px; flex: none; color: var(--muted); font-size: 13px; }
+.botpick button { flex: 1; max-width: 40px; height: 40px; border-radius: 10px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.botpick button[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.botpick button.lvl { max-width: none; flex: none; padding: 0 11px; }
+.levelrow { padding-top: 2px; padding-bottom: 10px; }
+.deal-btn { flex: none; padding: 0 16px; height: 40px; border-radius: 14px; background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+.hint { margin: 0; padding: 4px 14px 10px; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* Results */
+.results { position: absolute; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px; background: rgba(5, 20, 16, .74); }
+.results .panel { width: min(320px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 22px 20px; border-radius: 18px; background: var(--felt); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0, 0, 0, .45); text-align: center; }
+.results h2 { margin: 0; font-family: var(--idx); font-size: 30px; letter-spacing: .01em; text-wrap: balance; }
+.results ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; text-align: left; font-variant-numeric: tabular-nums; }
+.results li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 10px; background: rgba(0, 0, 0, .22); }
+.results li.loser { background: var(--gold); color: var(--ink); font-weight: 600; }
+.results .again { height: 48px; border-radius: 14px; background: var(--gold); color: var(--ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake .face, .enter .face, .burn.flash, .pile.flash, .reveal .face { animation-duration: .01s; }
+  .mine[data-phase="down"] .down { animation: none; }
+}
+</style>
+
+<div class="stage" id="stage">
+  <div class="tablearea" id="tablearea">
+  <div class="seats" id="seats" aria-label="Bots"></div>
+
+  <section class="centre">
+    <div class="piles">
+      <div class="slot"><div class="deck" id="deck" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div><div class="cap" id="deckCap">Draw 40</div></div>
+      <div class="slot pile-slot" id="pileSlot" tabindex="0" role="button" aria-label="Pile. Double-tap to pick it up"><div class="pile" id="pile" aria-live="polite"></div><div class="cap" id="pileCap">Pile 0</div></div>
+      <div class="slot"><div class="burn" id="burn" aria-hidden="true">0</div><div class="cap">Burnt</div></div>
+    </div>
+    <div class="banner" id="banner" role="status">Your turn</div>
+    <button class="ready" id="ready" type="button" hidden>Ready</button>
+  </section>
+  <div class="fps" id="fps" title="Frames per second while you play">60 fps</div>
+  </div>
+
+  <section class="mine" id="myTable" aria-label="Your table cards"></section>
+  <section class="hand" id="hand" aria-label="Your hand"></section>
+
+  <footer class="actions">
+    <div class="botpick" id="botpick" role="group" aria-label="Number of bots"><span>Bots</span>
+      <button type="button" id="bots1">1</button><button type="button" id="bots2">2</button><button type="button" id="bots3">3</button><button type="button" id="bots4">4</button><button type="button" id="bots5">5</button>
+    </div>
+  </footer>
+  <div class="actions levelrow">
+    <div class="botpick" role="group" aria-label="Bot difficulty"><span>Level</span>
+      <button type="button" class="lvl" id="lvlEasy">Easy</button><button type="button" class="lvl" id="lvlNormal">Normal</button><button type="button" class="lvl" id="lvlHard">Hard</button>
+    </div>
+    <button class="deal-btn" id="deal" type="button">Deal</button>
+  </div>
+
+  <div class="results" id="results" hidden>
+    <div class="panel">
+      <h2 id="resultTitle">Cal is the Sheethead</h2>
+      <ol id="resultList"></ol>
+      <button class="again" id="again" type="button">Deal again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const POWER = new Set(['2', '7', '8', '10']);     // gold rim
+  const ANY = new Set(['2', '8', '10']);           // can go on anything
+  const BOT_NAMES = ['Ash', 'Bea', 'Cal', 'Dee', 'Eli'];
+  const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+  let botCount = 3;
+  let level = 'easy';      // bot difficulty: 'easy', 'normal' or 'hard'
+  // Where each bot sits, in turn order (clockwise from your left). l/r = side at this % down; t = top at this % across.
+  const SPOTS = {
+    1: [['t', 50]],
+    2: [['t', 30], ['t', 70]],
+    3: [['l', 23], ['t', 50], ['r', 23]],
+    4: [['l', 84], ['t', 30], ['t', 70], ['r', 84]],
+    5: [['l', 84], ['l', 23], ['t', 50], ['r', 23], ['r', 84]],
+  };
+  const spotStyle = ([side, v]) => side === 't' ? `left:${v}%;top:6px;transform:translateX(-50%)`
+    : `${side === 'l' ? 'left' : 'right'}:0;top:${v}%;transform:translateY(-50%)`;
+  const SP = 44;                 // px between hand cards
+  const K = 170, C = 26;         // hand spring (critically damped)
+  const KL = 260, CL = 32;       // lift spring
+  const PLAY_DIST = 110;         // px pull needed to play from the hand
+  const TABLE_PULL = 45;         // px pull needed to play a face-up table card
+  const CW = 74, PCW = 62;
+  const FAST = /[?&]fast\b/.test(location.search);   // test switch: speeds every delay up
+  // How long a bot "thinks": 1.1–1.7 s, varied each turn, plus 0.4 s when the pile is big.
+  const thinkTime = () => FAST ? 40 : 1100 + Math.random() * 600 + (pile.length >= 6 ? 400 : 0);
+  const FLY = FAST ? 30 : 300;         // ms a card takes to reach the pile
+  const FLIP = FAST ? 40 : 800;        // ms a flipped blind card stays on show
+  const MSG_PAUSE = FAST ? 0 : 600;    // extra pause after a message before a bot moves
+  const DOUBLE_TAP_MS = 320;
+
+  const $ = id => document.getElementById(id);
+  const handEl = $('hand'), pileEl = $('pile'), bannerEl = $('banner'), mineEl = $('myTable');
+  const els = new Map();
+  let uid = 0;
+
+  const val = c => RANKS.indexOf(c.r) + 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const isRed = c => c.s === '♥' || c.s === '♦';
+
+  function newDeck() {
+    const d = [], decks = botCount + 1 >= 6 ? 2 : 1;   // a second deck for 6 players
+    for (let k = 0; k < decks; k++) for (const s of SUITS) for (const r of RANKS) d.push({ id: ++uid, r, s });
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  }
+
+  // Players: 0 is you, 1..n are bots. Each has a hand, 3 face-up slots and 3 face-down slots (null once played).
+  let deck = [], pile = [], burnt = 0, bots = [], hand = [];
+  const me = { name: 'You', up: [], down: [], out: false, reveal: null };
+  let cur = 0, busy = false, over = false, gen = 0, finish = [];
+  let phase = 'swap';      // 'swap' before play starts, then 'play'
+  let opening = null;      // { p, r }: the starter must open with their lowest non-power card
+  let pos = 0, vel = 0, target = 0, lift = 0, liftV = 0, nudge = 0, nudgeV = 0, liftId = null;
+  let drag = null, toastTimer = null;
+  const selected = new Set();   // hand card ids picked for a multi-card play (all one rank)
+  const upSel = new Set();      // face-up slot numbers picked for a multi-card play
+
+  const P = p => p === 0 ? me : bots[p - 1];
+  const handOf = p => p === 0 ? hand : bots[p - 1].hand;
+  const nPlayers = () => bots.length + 1;
+  const left = arr => arr.filter(Boolean).length;
+  const cardsLeft = p => handOf(p).length + left(P(p).up) + left(P(p).down);
+  const activeCount = () => { let n = 0; for (let p = 0; p < nPlayers(); p++) if (!P(p).out) n++; return n; };
+  function nextP(p) { let q = p; for (let i = 0; i < nPlayers(); i++) { q = (q + 1) % nPlayers(); if (!P(q).out) return q; } return p; }
+  const nameOf = p => p === 0 ? 'you' : bots[p - 1].name;
+  const Name = p => p === 0 ? 'You' : bots[p - 1].name;
+  // Where a player plays from: hand first, then face-up cards, then face-down (blind) cards.
+  function source(p) {
+    if (handOf(p).length) return 'hand';
+    if (left(P(p).up)) return 'up';
+    if (left(P(p).down)) return 'down';
+    return 'none';
+  }
+  const myTurn = () => phase === 'play' && cur === 0 && !busy && !over && !me.out;
+  const sortHand = () => hand.sort((a, b) => val(a) - val(b) || SUITS.indexOf(a.s) - SUITS.indexOf(b.s));
+  function effTop() { for (let i = pile.length - 1; i >= 0; i--) if (pile[i].r !== '8') return pile[i]; return null; }
+  function legal(c) {
+    if (opening && cur === opening.p) return c.r === opening.r;
+    if (ANY.has(c.r)) return true;
+    const t = effTop();
+    return !t || val(c) >= val(t);
+  }
+  function isBurn() {
+    const t = pile[pile.length - 1];
+    if (!t) return false;
+    if (t.r === '10') return true;
+    return pile.length >= 4 && pile.slice(-4).every(x => x.r === t.r);
+  }
+  const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  const later = (fn, ms) => { const g = gen; setTimeout(() => { if (g === gen) fn(); }, ms); };
+
+  function faceHTML(c) {
+    return `<div class="face"><div class="corner"><b>${c.r}</b><i>${c.s}</i></div><div class="pip">${c.s}</div><div class="corner br"><b>${c.r}</b><i>${c.s}</i></div></div>`;
+  }
+  const cls = c => (isRed(c) ? ' red' : '') + (POWER.has(c.r) ? ' power' : '');
+
+  // Keep each card's on-screen slot when the hand changes, then let it glide to its new slot.
+  function withReflow(mutate) {
+    const before = new Map();
+    hand.forEach((c, i) => before.set(c.id, i - pos + (c.shift || 0)));
+    mutate();
+    target = clamp(Math.round(target), 0, Math.max(0, hand.length - 1));
+    pos = clamp(pos, 0, Math.max(0, hand.length - 1));
+    hand.forEach((c, i) => {
+      if (before.has(c.id)) c.shift = before.get(c.id) - (i - pos);
+      else { c.shift = 0; c.fresh = true; }
+      c.shiftV = 0;
+    });
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    for (const id of selected) if (!hand.some(c => c.id === id)) selected.delete(id);
+    for (const s of upSel) if (!me.up[s]) upSel.delete(s);
+    const src0 = source(0);
+    for (const [id, el] of els) if (!hand.some(c => c.id === id)) { el.remove(); els.delete(id); }
+    for (const c of hand) {
+      let el = els.get(c.id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'card' + cls(c);
+        el.dataset.id = c.id;
+        el.innerHTML = faceHTML(c);
+        el.setAttribute('aria-label', c.r + c.s);
+        handEl.appendChild(el);
+        els.set(c.id, el);
+      }
+      if (c.fresh) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); c.fresh = false; }
+      el.classList.toggle('dim', phase === 'play' && cur === 0 && !legal(c));
+      el.classList.toggle('sel', selected.has(c.id));
+    }
+
+    // Pile: 8s sitting on another card are see-through and nudged aside, so the card to beat stays readable.
+    let ei = -1;
+    for (let i = pile.length - 1; i >= 0; i--) if (pile[i].r !== '8') { ei = i; break; }
+    let start = Math.max(0, pile.length - 3);
+    if (ei >= 0 && ei < start) start = Math.max(0, ei - 1);
+    const view = pile.slice(start);
+    const isGhost = k => ei >= 0 && start + k > ei;
+    const ns = view.filter((c, k) => !isGhost(k)).length;
+    let si = 0, gi = 0;
+    pileEl.classList.toggle('empty', !pile.length);
+    pileEl.innerHTML = view.map((c, k) => {
+      const ghost = isGhost(k);
+      const t = ghost
+        ? `translate(${20 + gi * 8}px, ${-10 - gi * 4}px) rotate(${10 + gi++ * 4}deg)`
+        : `translate(${(si++ - ns + 1) * 9}px, 0) rotate(${c.rot || 0}deg)`;
+      return `<div class="pcard${cls(c)}${ghost ? ' see-through' : ''}" style="transform: ${t}">${faceHTML(c)}</div>`;
+    }).join('');
+    $('pileCap').textContent = 'Pile ' + pile.length;
+    $('deckCap').textContent = 'Draw ' + deck.length;
+    $('deck').classList.toggle('empty', !deck.length);
+    $('burn').textContent = burnt;
+
+    const spots = SPOTS[bots.length];
+    $('tablearea').classList.toggle('has-sides', spots.some(s => s[0] !== 't' && s[1] > 50));
+    $('seats').innerHTML = bots.map((b, i) => {
+      const p = i + 1;
+      const thinking = phase === 'play' && !over && !busy && cur === p;
+      const status = b.out ? `Out · ${ORD[finish.indexOf(p)]}` : thinking ? '<span class="thinking">Thinking<i>.</i><i>.</i><i>.</i></span>' : `${b.hand.length} in hand`;
+      const pairs = [0, 1, 2].map(s => {
+        const d = b.down[s], u = b.up[s], rv = b.reveal && b.reveal.slot === s ? b.reveal.c : null;
+        if (!d && !u && !rv) return `<div class="minipair" style="visibility:hidden"></div>`;
+        return `<div class="minipair" data-slot="${s}">${d ? '<div class="mini"><div class="back"></div></div>' : ''}${rv ? `<div class="mini reveal${cls(rv)}">${faceHTML(rv)}</div>` : ''}${u ? `<div class="mini mini-up${cls(u)}">${faceHTML(u)}</div>` : ''}</div>`;
+      }).join('');
+      return `
+      <div class="seat${cur === p && !over ? ' active' : ''}${b.out ? ' out' : ''}" id="seat${p}" style="${spotStyle(spots[i])}">
+        <div class="seat-top"><div class="name">${b.name}</div><div class="sub">${status}</div></div>
+        <div class="minis">${pairs}</div>
+      </div>`;
+    }).join('');
+
+    mineEl.dataset.phase = phase === 'swap' ? 'swap' : myTurn() && (src0 === 'up' || src0 === 'down') ? src0 : '';
+    $('ready').hidden = phase !== 'swap';
+    $('ready').disabled = phase === 'swap' && placedCount() < 3;
+    $('ready').textContent = phase === 'swap' && placedCount() < 3 ? `Ready (${placedCount()} of 3)` : 'Ready';
+    if (placedSlot >= 0) { mineEl.querySelector(`.card-up[data-slot="${placedSlot}"]`)?.classList.add('placed'); placedSlot = -1; }
+    mineEl.innerHTML = [0, 1, 2].map(s => {
+      const d = me.down[s], u = me.up[s], rv = me.reveal && me.reveal.slot === s ? me.reveal.c : null;
+      if (!d && !u && !rv) return `<div class="stackpair gone"></div>`;
+      const upDim = src0 === 'up' && cur === 0 && u && !legal(u) ? ' dim' : '';
+      return `<div class="stackpair" data-slot="${s}">` +
+        (d ? `<div class="small down" data-slot="${s}"><div class="back"></div></div>` : '') +
+        (rv ? `<div class="small reveal${cls(rv)}">${faceHTML(rv)}</div>` : '') +
+        (u ? `<div class="small card-up${cls(u)}${upDim}${upSel.has(s) ? ' sel' : ''}" data-slot="${s}">${faceHTML(u)}</div>` : '') +
+        `</div>`;
+    }).join('');
+
+    if (!toastTimer) setBanner(bannerText(), false);
+  }
+
+  function bannerText() {
+    if (phase === 'swap') {
+      const n = placedCount();
+      if (n < 3) return `Tap ${3 - n} more card${n === 2 ? '' : 's'} to put face up (${n} of 3)`;
+      return 'Tap Ready, or tap a face-up card to take it back';
+    }
+    if (over) return 'Game over';
+    if (cur !== 0) return `${Name(cur)} is playing…`;
+    if (me.out) return `You’re out: ${ORD[finish.indexOf(0)]} place`;
+    if (busy) return bannerEl.textContent;
+    const src = source(0), e = effTop(), top = pile[pile.length - 1];
+    if (selected.size > 1 && src === 'hand') return `${selected.size} × ${hand.find(c => selected.has(c.id)).r} selected: pull one up to play them`;
+    if (upSel.size > 1 && src === 'up') return `${upSel.size} × ${me.up[[...upSel][0]].r} selected: pull one up to play them`;
+    if (opening && opening.p === 0) return `You start: play your lowest card, the ${opening.r}`;
+    if (src === 'down') return 'Blind: tap a face-down card to flip it';
+    const pool = src === 'up' ? me.up.filter(Boolean) : hand;
+    const what = src === 'up' ? 'Face-up cards' : 'Your turn';
+    if (!pile.length) return `${what}: play anything`;
+    if (top.r === '8') return e ? `${what}: beat the ${e.r} under the 8` : `${what}: play anything`;
+    if (e.r === '2') return `${what}: reset by a 2, play anything`;
+    if (!pool.some(legal)) return `Nothing beats the ${e.r}: double-tap the pile`;
+    return `${what}: ${e.r} or higher`;
+  }
+  function setBanner(text, isToast) { bannerEl.textContent = text; bannerEl.classList.toggle('toast', isToast); }
+  function toast(text, ms = 1700) {
+    clearTimeout(toastTimer);
+    setBanner(text, true);
+    toastTimer = setTimeout(() => { toastTimer = null; setBanner(bannerText(), false); }, ms);
+  }
+
+  // ---------- animation loop ----------
+  let last = performance.now(), frames = 0, fpsT = last;
+  function frame(t) {
+    const dt = Math.min(0.032, (t - last) / 1000); last = t;
+    if (!(drag && drag.axis === 'x')) { vel += (K * (target - pos) - C * vel) * dt; pos += vel * dt; }
+    if (!(drag && drag.axis === 'y')) {
+      liftV += (KL * (0 - lift) - CL * liftV) * dt; lift += liftV * dt;
+      nudgeV += (KL * (0 - nudge) - CL * nudgeV) * dt; nudge += nudgeV * dt;
+      if (Math.abs(lift) < 0.3 && Math.abs(liftV) < 5 && Math.abs(nudge) < 0.3) { lift = 0; nudge = 0; liftId = null; }
+    }
+    for (const c of hand) {
+      if (!c.shift) continue;
+      c.shiftV += (K * (0 - c.shift) - C * c.shiftV) * dt; c.shift += c.shiftV * dt;
+      if (Math.abs(c.shift) < 0.002 && Math.abs(c.shiftV) < 0.02) { c.shift = 0; c.shiftV = 0; }
+    }
+    layout();
+    frames++;
+    if (t - fpsT >= 500) {
+      const fps = Math.round(frames * 1000 / (t - fpsT));
+      const f = $('fps'); f.textContent = fps + ' fps'; f.classList.toggle('slow', fps < 50);
+      frames = 0; fpsT = t;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function layout() {
+    hand.forEach((c, i) => {
+      const el = els.get(c.id); if (!el) return;
+      const o = i - pos + (c.shift || 0), ao = Math.abs(o);
+      let x = o * SP, y = Math.min(ao, 4) ** 2 * 2, rot = o * 5, s = 1 + 0.16 * Math.max(0, 1 - ao);
+      const isSel = selected.has(c.id);
+      const lead = c.id === liftId;
+      const lifted = lead || (isSel && liftId != null && selected.has(liftId));
+      if (isSel) y -= 16;
+      if (lifted) { x += lead ? nudge : nudge * 0.7; y += lift; rot = rot * 0.3 + nudge * 0.05; s += Math.min(0.1, Math.max(0, -lift / 1000)); }
+      c._rot = rot; c._s = s;
+      el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+      el.style.zIndex = lead ? 999 : lifted ? 998 : String(500 - Math.round(ao * 10));
+      el.style.opacity = ao > 6.5 ? 0 : 1;
+    });
+  }
+
+  // ---------- hand gestures ----------
+  function velocity() {
+    const sm = drag.samples, a = sm[0], b = sm[sm.length - 1];
+    const dt = Math.max(1, b.t - a.t);
+    return { vx: (b.x - a.x) / dt, vy: (b.y - a.y) / dt };
+  }
+  handEl.addEventListener('pointerdown', e => {
+    if (drag || !hand.length) return;
+    try { handEl.setPointerCapture(e.pointerId); } catch (err) {}
+    const cel = e.target.closest('.card');
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, startPos: pos, axis: null, tapId: cel ? +cel.dataset.id : null, samples: [{ t: e.timeStamp, x: e.clientX, y: e.clientY }] };
+    vel = 0;
+  });
+  handEl.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    drag.samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    while (drag.samples.length > 2 && e.timeStamp - drag.samples[0].t > 90) drag.samples.shift();
+    if (!drag.axis && Math.hypot(dx, dy) > 8) {
+      drag.axis = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'x' : 'y';
+      if (drag.axis === 'y') {
+        const idx = drag.tapId != null ? hand.findIndex(c => c.id === drag.tapId) : -1;
+        const pick = idx >= 0 ? idx : clamp(Math.round(pos), 0, hand.length - 1);
+        if (!hand[pick]) { drag.axis = 'none'; return; }
+        liftId = hand[pick].id; target = pick;
+      }
+    }
+    if (drag.axis === 'x') {
+      let raw = drag.startPos - dx / SP;
+      const max = hand.length - 1;
+      if (raw < 0) raw *= 0.35; else if (raw > max) raw = max + (raw - max) * 0.35;
+      pos = raw; target = pos;
+    } else if (drag.axis === 'y') {
+      lift = dy < 0 ? dy : dy * 0.25;
+      nudge = dx * 0.55;
+    }
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { vx, vy } = velocity();
+    if (drag.axis === 'x') {
+      const pv = -vx * 1000 / SP;
+      vel = pv;
+      target = clamp(Math.round(pos + pv * 0.16), 0, Math.max(0, hand.length - 1));
+    } else if (drag.axis === 'y') {
+      liftV = vy * 1000 * 0.5; nudgeV = 0;
+      const c = hand.find(x => x.id === liftId);
+      drag = null;
+      if (c && (lift < -PLAY_DIST || (vy < -0.6 && lift < -35))) tryPlay(c);
+      return;
+    } else if (!drag.axis) {
+      const idx = drag.tapId != null ? hand.findIndex(c => c.id === drag.tapId) : -1;
+      if (idx >= 0) { target = idx; if (phase === 'swap') placeUp(hand[idx].id); else toggleSelect(hand[idx]); }
+    }
+    drag = null;
+  }
+  handEl.addEventListener('pointerup', endDrag);
+  handEl.addEventListener('pointercancel', endDrag);
+
+  // ---------- selecting ----------
+  // Tap a card to select it; tapping a card of a different rank starts a new selection.
+  function toggleSelect(c) {
+    if (selected.has(c.id)) selected.delete(c.id);
+    else {
+      const other = hand.find(x => selected.has(x.id));
+      if (other && other.r !== c.r) selected.clear();
+      selected.add(c.id);
+      buzz(6);
+    }
+    render();
+  }
+
+  // ---------- choosing face-up cards ----------
+  // You hold 6 and must put 3 face up on your face-down cards. Tap (or pull up) a hand card to place it in the
+  // first empty spot; tap a placed card to take it back. Ready only works once exactly 3 are placed.
+  let placedSlot = -1;
+  const placedCount = () => left(me.up);
+  function placeUp(id) {
+    const s = me.up.findIndex(x => !x);
+    if (s < 0) { toast('All 3 are placed: tap one to take it back'); buzz([12, 40, 12]); return; }
+    const c = hand.find(x => x.id === id);
+    withReflow(() => { hand = hand.filter(x => x !== c); });
+    me.up[s] = c;
+    placedSlot = s;
+    selected.clear(); liftId = null; lift = 0; nudge = 0;
+    buzz(8);
+    render();
+  }
+  function takeBack(s) {
+    const c = me.up[s];
+    if (!c) return;
+    me.up[s] = null;
+    withReflow(() => { hand.push(c); sortHand(); });
+    target = hand.indexOf(c);
+    buzz(8);
+    render();
+  }
+  // Easy bots choose their 3 face-up cards at random. Normal bots put their 2s, 8s, 10s and highest cards
+  // face up (they come out late, when there's no choice) and keep their low cards in hand to play first.
+  const upScore = c => (ANY.has(c.r) ? 20 : 0) + val(c);
+  function botSwaps() {
+    for (const b of bots) {
+      if (level !== 'easy') b.hand.sort((x, y) => upScore(y) - upScore(x));
+      else for (let i = b.hand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b.hand[i], b.hand[j]] = [b.hand[j], b.hand[i]]; }
+      b.up = b.hand.splice(0, 3);
+    }
+  }
+  // Whoever holds the lowest card in hand starts and must play it. 2s, 8s and 10s don't count: they can go on
+  // anything, so they aren't "low". If two or more players share the lowest card, the first of them clockwise
+  // from you starts: Ash, then round the table, with you last.
+  function findStarter() {
+    const order = [...bots.map((b, i) => i + 1), 0];
+    const lowest = p => handOf(p).filter(c => !ANY.has(c.r)).sort((a, b) => val(a) - val(b))[0];
+    const cands = order.map(p => ({ p, c: lowest(p) })).filter(x => x.c);
+    if (!cands.length) return null;
+    const low = Math.min(...cands.map(x => val(x.c)));
+    const tied = cands.filter(x => val(x.c) === low);   // already in clockwise order
+    return { ...tied[0], tie: tied.length > 1 };
+  }
+  function startPlay() {
+    if (phase !== 'swap') return;
+    if (placedCount() < 3) { toast('Put 3 cards face up first'); return; }
+    botSwaps();
+    phase = 'play';
+    selected.clear(); upSel.clear();
+    const s = findStarter();
+    opening = s ? { p: s.p, r: s.c.r } : null;
+    const p = s ? s.p : 0;
+    const who = p === 0 ? 'you start' : `${Name(p)} starts`;
+    const first = p === 0 ? 'you go first' : `${Name(p)} goes first`;
+    setTurn(p, !s ? 'You start' : s.tie ? `Tied on ${s.c.r}s: ${first}` : `Lowest card: ${who} with a ${s.c.r}`);
+  }
+  $('ready').addEventListener('click', startPlay);
+
+  // ---------- your face-up and face-down table cards ----------
+  // Face-up: tap to select (same rank), pull up to play. Face-down: tap to flip, blind.
+  let tdrag = null;
+  mineEl.addEventListener('pointerdown', e => {
+    if (phase === 'swap') { const u = e.target.closest('.card-up'); if (u) takeBack(+u.dataset.slot); return; }
+    if (!myTurn()) return;
+    const src = source(0);
+    const upEl = e.target.closest('.card-up'), downEl = e.target.closest('.down');
+    if (src === 'down' && downEl) { flipBlind(0, +downEl.dataset.slot); return; }
+    if (src !== 'up' || !upEl) return;
+    try { mineEl.setPointerCapture(e.pointerId); } catch (err) {}
+    tdrag = { id: e.pointerId, slot: +upEl.dataset.slot, el: upEl, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 };
+  });
+  mineEl.addEventListener('pointermove', e => {
+    if (!tdrag || e.pointerId !== tdrag.id) return;
+    tdrag.dx = e.clientX - tdrag.x0; tdrag.dy = e.clientY - tdrag.y0;
+    tdrag.el.style.transform = `translate(${6 + tdrag.dx * 0.4}px, ${-12 + Math.min(0, tdrag.dy)}px)`;
+  });
+  function endTableDrag(e) {
+    if (!tdrag || e.pointerId !== tdrag.id) return;
+    const t = tdrag; tdrag = null;
+    t.el.style.transform = '';
+    if (t.dy < -TABLE_PULL) playUp(t.slot);
+    else if (Math.hypot(t.dx, t.dy) < 8) toggleUpSelect(t.slot);
+  }
+  mineEl.addEventListener('pointerup', endTableDrag);
+  mineEl.addEventListener('pointercancel', endTableDrag);
+
+  function toggleUpSelect(s) {
+    if (upSel.has(s)) upSel.delete(s);
+    else {
+      const other = [...upSel][0];
+      if (other != null && me.up[other].r !== me.up[s].r) upSel.clear();
+      upSel.add(s);
+      buzz(6);
+    }
+    render();
+  }
+
+  function playUp(s) {
+    const slots = upSel.has(s) ? [...upSel] : [s];
+    const cards = slots.map(i => me.up[i]);
+    if (!legal(cards[0])) {
+      toast(`A ${cards[0].r} can’t go on a ${effTop().r}`);
+      buzz([12, 40, 12]);
+      return;
+    }
+    const starts = slots.map(i => { const r = mineEl.querySelector(`.card-up[data-slot="${i}"]`).getBoundingClientRect(); return { c: me.up[i], cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; });
+    slots.forEach(i => { me.up[i] = null; });
+    upSel.clear();
+    busy = true; buzz(10); render();
+    let n = starts.length;
+    starts.forEach((st, i) => later(() => flyTo(st.c, st.cx, st.cy, 0, 50 / CW, () => { if (--n === 0) land(cards, 0); }), i * (FAST ? 5 : 70)));
+  }
+
+  // Flip a face-down card: it plays if legal, otherwise the player picks up the pile and that card.
+  function flipBlind(p, s) {
+    const pl = P(p), c = pl.down[s];
+    if (!c) return;
+    pl.down[s] = null;
+    pl.reveal = { slot: s, c };
+    busy = true; buzz(15); render();
+    later(() => {
+      const sel = p === 0 ? `#myTable .reveal` : `#seat${p} .reveal`;
+      const rEl = document.querySelector(sel);
+      const r = rEl ? rEl.getBoundingClientRect() : null;
+      pl.reveal = null;
+      if (legal(c)) {
+        render();
+        const scale = p === 0 ? 50 / CW : 27 / CW;
+        if (r) flyTo(c, r.left + r.width / 2, r.top + r.height / 2, 0, scale, () => land([c], p));
+        else land([c], p);
+      } else {
+        const n = pile.length + 1, beat = effTop();
+        if (p === 0) withReflow(() => { hand.push(...pile, c); sortHand(); });
+        else pl.hand.push(...pile, c);
+        pile = [];
+        buzz([20, 40, 20]);
+        setTurn(nextP(p), `${Name(p)} flipped a ${c.r}${c.s}, which can’t beat the ${beat.r}: ${p === 0 ? 'you pick' : 'picks'} up ${n}`);
+      }
+    }, FLIP);
+  }
+
+  // ---------- playing from the hand ----------
+  function reject(cards, msg) {
+    toast(msg);
+    buzz([12, 40, 12]);
+    for (const c of cards) {
+      const el = els.get(c.id);
+      if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    }
+  }
+  function tryPlay(c) {
+    // Pulling a selected card plays the whole selection; pulling any other card plays just that one.
+    const cards = selected.has(c.id) ? hand.filter(x => selected.has(x.id)) : [c];
+    if (phase === 'swap') return placeUp(c.id);   // pulling a card up during the choice places it face up
+    if (!myTurn()) return reject(cards, over ? 'The game is over' : me.out ? 'You’re already out' : cur !== 0 ? `Wait: it is ${nameOf(cur)}’s turn` : 'Hang on…');
+    if (!legal(c)) return reject(cards, `A ${c.r} can’t go on a ${effTop().r}`);
+    const starts = cards.map(x => { const r = els.get(x.id).getBoundingClientRect(); return { x, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rot: x._rot || 0, s: x._s || 1 }; });
+    busy = true;
+    buzz(cards.length > 1 ? [10, 30, 10] : 10);
+    withReflow(() => { hand = hand.filter(x => !cards.includes(x)); });
+    selected.clear();
+    liftId = null; lift = 0; nudge = 0;
+    render();
+    let n = starts.length;
+    starts.forEach((st, i) => later(() => flyTo(st.x, st.cx, st.cy, st.rot, st.s, () => { if (--n === 0) land(cards, 0); }), i * (FAST ? 5 : 70)));
+  }
+
+  function flyTo(c, cx, cy, rot, s, done) {
+    const pr = pileEl.getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'flyer' + cls(c);
+    f.innerHTML = faceHTML(c);
+    f.style.left = (cx - 37) + 'px';
+    f.style.top = (cy - 53) + 'px';
+    f.style.transform = `rotate(${rot}deg) scale(${s})`;
+    document.body.appendChild(f);
+    f.getBoundingClientRect();
+    c.rot = Math.round(Math.random() * 16 - 8);
+    const tx = pr.left + pr.width / 2 - cx, ty = pr.top + pr.height / 2 - cy;
+    f.style.transition = `transform ${FLY}ms cubic-bezier(.2,.8,.25,1)`;
+    f.style.transform = `translate(${tx}px, ${ty}px) rotate(${c.rot}deg) scale(${PCW / CW})`;
+    later(() => { f.remove(); done(); }, FLY + 10);
+    setTimeout(() => f.remove(), FLY + 100);
+  }
+
+  function setTurn(p, msg) {
+    cur = p; busy = false;
+    render();
+    if (msg) toast(msg, 2200);
+    if (!over && cur !== 0) later(botMove, thinkTime() + (msg ? MSG_PAUSE : 0));
+  }
+
+  function drawUp(p) {
+    const h = handOf(p);
+    if (h.length >= 3 || !deck.length) return;
+    if (p === 0) withReflow(() => { while (hand.length < 3 && deck.length) hand.push(deck.pop()); sortHand(); });
+    else while (h.length < 3 && deck.length) h.push(deck.pop());
+  }
+
+  // A player is out when their hand, face-up and face-down cards are all gone.
+  function checkOut(p) {
+    if (P(p).out || cardsLeft(p) > 0) return null;
+    P(p).out = true;
+    finish.push(p);
+    buzz([30, 40, 30, 40, 60]);
+    return p === 0 ? `You’re out: ${ORD[finish.length - 1]} place!` : `${Name(p)} is out: ${ORD[finish.length - 1]} place`;
+  }
+
+  function land(cards, who) {
+    const c = cards[0];
+    opening = null;
+    pile.push(...cards);
+    drawUp(who);
+    const outMsg = checkOut(who);
+    if (activeCount() <= 1) return endGame(outMsg);
+    if (isBurn()) {
+      burnt += pile.length; pile = [];
+      pileEl.classList.remove('flash'); void pileEl.offsetWidth; pileEl.classList.add('flash');
+      $('burn').classList.remove('flash'); void $('burn').offsetWidth; $('burn').classList.add('flash');
+      buzz([30, 30, 50]);
+      // A burn lets the same player go again, unless that burn was their last card.
+      if (P(who).out) return setTurn(nextP(who), outMsg);
+      return setTurn(who, who === 0 ? 'Burnt! Go again' : `${Name(who)} burnt the pile and goes again`);
+    }
+    if (c.r === '7') {
+      const skipped = nextP(who), after = nextP(skipped);
+      const msg = skipped === 0 ? `${Name(who)} played a 7: you miss a go`
+        : `${Name(who)} played a 7: ${nameOf(skipped)} misses a go`;
+      return setTurn(after, outMsg || msg);
+    }
+    setTurn(nextP(who), outMsg);
+  }
+
+  function endGame(outMsg) {
+    over = true; busy = true;
+    let loser = 0;
+    for (let p = 0; p < nPlayers(); p++) if (!P(p).out) loser = p;
+    finish.push(loser);
+    render();
+    if (outMsg) toast(outMsg, 1400);
+    later(showResults, FAST ? 50 : 1500);
+  }
+
+  function showResults() {
+    const loser = finish[finish.length - 1];
+    $('resultTitle').textContent = loser === 0 ? 'You’re the Sheethead' : `${Name(loser)} is the Sheethead`;
+    $('resultList').innerHTML = finish.map((p, i) =>
+      `<li class="${i === finish.length - 1 ? 'loser' : ''}"><span>${ORD[i]}</span><span>${Name(p)}${i === finish.length - 1 ? ' · Sheethead' : ''}</span></li>`).join('');
+    $('results').hidden = false;
+    $('again').focus();
+  }
+
+  // ---------- bots (Easy) ----------
+  // Easy bots don't save power cards: they simply play their lowest-ranked legal card, so a 2 often goes
+  // early and an 8 or 10 goes as soon as it's their lowest option.
+  const easyOrder = (a, b) => val(a) - val(b);
+  // Normal bots save 2s, 8s and 10s for when the only alternative is picking up.
+  const anyCard = x => ANY.has(x.r);
+  const normalOrder = (a, b) => anyCard(a) - anyCard(b) || val(a) - val(b);
+  const botOrder = (a, b) => (level === 'easy' ? easyOrder : normalOrder)(a, b);
+
+  // Hard bots score each playable rank instead of always taking the lowest. They watch the next player:
+  // when that player is close to going out (3 or fewer cards, or already on their table cards) a Hard bot
+  // skips them with a 7, plays a rank their face-up cards can't beat, and is happy to spend a 10 to burn.
+  // It also completes four of a kind whenever it can, because a burn sheds cards and gives it another go.
+  function pickRank(p, options) {
+    if (level !== 'hard') return options.slice().sort(botOrder)[0].r;
+    const q = nextP(p);
+    const near = q !== p && (cardsLeft(q) <= 3 || source(q) !== 'hand');
+    const theirUps = near && source(q) === 'up' ? P(q).up.filter(Boolean) : [];
+    const top = effTop();
+    let run = 0;
+    for (let i = pile.length - 1; i >= 0 && pile[i].r === (pile[pile.length - 1] || {}).r; i--) run++;
+    const topRank = pile.length ? pile[pile.length - 1].r : null;
+    const ranks = [...new Set(options.map(c => c.r))];
+    const mine = r => handOf(p).filter(c => c.r === r).length || options.filter(c => c.r === r).length;
+    // Could a card beat the pile after we play rank r? (8s leave the old top in charge; a 2 resets it.)
+    const beats = (u, r) => {
+      if (ANY.has(u.r) || r === '2') return true;
+      const t = r === '8' ? top : { r };
+      return !t || val(u) >= val(t);
+    };
+    let best = null, bestScore = -Infinity;
+    for (const r of ranks) {
+      const n = mine(r);
+      const burns = r === '10' || (r === topRank && run + n >= 4) || n >= 4;
+      let s = -RANKS.indexOf(r) - 2;           // shed low cards first
+      if (ANY.has(r)) s -= 30;                 // keep escapes for later
+      s += 3 * (n - 1);                        // thinning the hand with a set is good
+      if (burns) s += near ? 35 : 12;          // a burn sheds cards and gives another go
+      if (r === '7' && near) s += 25;          // skip the player who is about to go out
+      if (near && !burns) s -= 8 * theirUps.filter(u => beats(u, r)).length;
+      if (s > bestScore) { bestScore = s; best = r; }
+    }
+    return best;
+  }
+
+  function botMove() {
+    if (over || cur === 0 || busy) return;
+    const p = cur, b = bots[p - 1];
+    const src = source(p);
+    const seat = $('seat' + p).getBoundingClientRect();
+    if (src === 'down') {
+      const s = b.down.findIndex(Boolean);
+      return flipBlind(p, s);
+    }
+    // Bots play every card they hold of the chosen rank in one go (from the hand, or from the face-up cards).
+    if (src === 'up') {
+      const options = b.up.filter(c => c && legal(c));
+      if (!options.length) return botPickup(p);
+      const rank = pickRank(p, options);
+      const picks = b.up.map((c, s) => ({ c, s })).filter(o => o.c && o.c.r === rank);
+      const starts = picks.map(({ c, s }) => {
+        const el = document.querySelector(`#seat${p} .minipair[data-slot="${s}"] .mini-up`);
+        const r = el ? el.getBoundingClientRect() : seat;
+        return { c, cx: r.left + r.width / 2, cy: r.top + r.height / 2, s: 27 / CW };
+      });
+      picks.forEach(({ s }) => { b.up[s] = null; });
+      return botFly(p, starts);
+    }
+    const options = b.hand.filter(legal);
+    if (!options.length) return botPickup(p);
+    const rank = pickRank(p, options);
+    const set = b.hand.filter(x => x.r === rank);
+    b.hand = b.hand.filter(x => !set.includes(x));
+    botFly(p, set.map(c => ({ c, cx: seat.left + seat.width / 2, cy: seat.top + seat.height / 2, s: 0.4 })));
+  }
+  function botFly(p, starts) {
+    busy = true; render();
+    if (starts.length > 1) toast(`${Name(p)} plays ${starts.length} × ${starts[0].c.r}`, 1200);
+    const cards = starts.map(st => st.c);
+    let n = starts.length;
+    starts.forEach((st, i) => later(() => flyTo(st.c, st.cx, st.cy, 0, st.s, () => { if (--n === 0) land(cards, p); }), i * (FAST ? 5 : 90)));
+  }
+  function botPickup(p) {
+    const b = bots[p - 1], n = pile.length;
+    b.hand.push(...pile); pile = [];
+    setTurn(nextP(p), `${b.name} picked up ${n} card${n === 1 ? '' : 's'}`);
+  }
+
+  // ---------- pick up: double-tap the pile ----------
+  const pileSlot = $('pileSlot');
+  let lastTap = -1e9;
+  pileSlot.addEventListener('pointerup', e => {
+    pileSlot.classList.remove('tapped'); void pileSlot.offsetWidth; pileSlot.classList.add('tapped');
+    setTimeout(() => pileSlot.classList.remove('tapped'), 90);
+    if (e.timeStamp - lastTap < DOUBLE_TAP_MS) { lastTap = -1e9; requestPickup(); }
+    else lastTap = e.timeStamp;
+  });
+  pileSlot.addEventListener('dblclick', e => e.preventDefault());
+  pileSlot.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); requestPickup(); } });
+  function requestPickup() {
+    if (phase === 'swap') return toast('Tap Ready to start playing');
+    if (!myTurn()) return toast(over ? 'The game is over' : me.out ? 'You’re already out' : cur !== 0 ? `Wait: it is ${nameOf(cur)}’s turn` : 'Hang on…');
+    if (source(0) === 'down') return toast('Flip a face-down card instead');
+    if (!pile.length) return toast('Nothing to pick up');
+    const n = pile.length;
+    withReflow(() => { hand.push(...pile); pile = []; sortHand(); });
+    buzz(25);
+    setTurn(nextP(0), `You picked up ${n} card${n === 1 ? '' : 's'}`);
+  }
+
+  // ---------- deal ----------
+  function deal() {
+    gen++;
+    for (const el of els.values()) el.remove();
+    els.clear();
+    document.querySelectorAll('.flyer').forEach(f => f.remove());
+    $('results').hidden = true;
+    deck = newDeck();
+    pile = []; burnt = 0; cur = 0; busy = false; over = false; finish = [];
+    phase = 'swap'; opening = null;
+    selected.clear(); upSel.clear();
+    for (let n = 1; n <= 5; n++) $('bots' + n).setAttribute('aria-pressed', String(n === botCount));
+    $('lvlEasy').setAttribute('aria-pressed', String(level === 'easy'));
+    $('lvlNormal').setAttribute('aria-pressed', String(level === 'normal'));
+    $('lvlHard').setAttribute('aria-pressed', String(level === 'hard'));
+    const take = k => Array.from({ length: k }, () => deck.pop());
+    // Everyone gets 3 face-down cards and 6 in hand, then puts 3 of the 6 face up before play.
+    me.down = take(3); me.up = [null, null, null]; me.out = false; me.reveal = null;
+    hand = take(6);
+    sortHand();
+    bots = BOT_NAMES.slice(0, botCount).map(name => ({ name, down: take(3), up: [null, null, null], hand: take(6), out: false, reveal: null }));
+    hand.forEach(c => { c.shift = 0; c.shiftV = 0; c.fresh = true; });
+    pos = target = Math.floor(hand.length / 2); vel = 0; lift = 0; liftId = null;
+    clearTimeout(toastTimer); toastTimer = null;
+    render();
+  }
+  $('deal').addEventListener('click', deal);
+  $('again').addEventListener('click', deal);
+  for (let n = 1; n <= 5; n++) $('bots' + n).addEventListener('click', () => { botCount = n; deal(); });
+  $('lvlEasy').addEventListener('click', () => { level = 'easy'; deal(); });
+  $('lvlNormal').addEventListener('click', () => { level = 'normal'; deal(); });
+  $('lvlHard').addEventListener('click', () => { level = 'hard'; deal(); });
+
+  // Test hook, only with ?fast: lets a test set up end-game positions directly.
+  if (FAST) window.__lab = {
+    me, card: (r, s = '♠') => ({ id: ++uid, r, s }),
+    get bots() { return bots; },
+    setChoosing(myHand, myUp) { for (const el of els.values()) el.remove(); els.clear(); hand = myHand; sortHand(); me.up = myUp; render(); },
+    setup({ myHand, myUp, myDown, pileCards, deckCards }) {
+      for (const el of els.values()) el.remove();
+      els.clear();
+      if (myHand) { hand = myHand; sortHand(); }
+      if (myUp) me.up = myUp;
+      if (myDown) me.down = myDown;
+      if (pileCards) pile = pileCards;
+      if (deckCards) deck = deckCards;
+      cur = 0; busy = false; selected.clear(); upSel.clear();
+      phase = 'play'; opening = null;
+      pos = target = 0;
+      render();
+    },
+  };
+
+  deal();
+  requestAnimationFrame(t => { last = t; fpsT = t; requestAnimationFrame(frame); });
+})();
+</script>
