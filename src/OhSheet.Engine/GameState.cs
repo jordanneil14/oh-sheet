@@ -48,7 +48,9 @@ public sealed record GameState(
     Rank? OpeningRank,              // the first play of the game must be this rank
     ImmutableList<int> FinishOrder, // seats in finishing order; the last seat is the loser once the game is over
     int? ForfeitedBy,
-    int MoveNumber)
+    int MoveNumber,
+    bool MustPickUp = false)        // the current player flipped a face-down card that couldn't go: it sits on
+                                    // the pile, and their only move is to pick the pile up
 {
     public int PlayerCount => Players.Length;
 

@@ -10,8 +10,14 @@ public sealed class Unlock(IPurchases purchases)
     private const string PlayedKey = "unlock.gamesPlayed";
     private const string UnlockedKey = "unlock.unlocked";
 
+    /// <summary>
+    /// Temporary: the whole game is unlocked for everyone while it's being built and tested, so there's no free-game
+    /// count and no paywall. Set to false to bring back the 10 free games and the £0.99 unlock.
+    /// </summary>
+    public const bool UnlockedForNow = true;
+
     public int GamesPlayed => Preferences.Default.Get(PlayedKey, 0);
-    public bool IsUnlocked => Preferences.Default.Get(UnlockedKey, false);
+    public bool IsUnlocked => UnlockedForNow || Preferences.Default.Get(UnlockedKey, false);
     public int FreeGamesLeft => Math.Max(0, FreeGames - GamesPlayed);
     public bool CanStartGame => IsUnlocked || FreeGamesLeft > 0;
 

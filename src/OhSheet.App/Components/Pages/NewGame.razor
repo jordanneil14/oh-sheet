@@ -14,18 +14,41 @@
             <span class="edit">Edit</span>
         </button>
 
-        <div class="picker" role="group" aria-label="Number of bots">
-            <span>Bots</span>
-            @for (var n = 1; n <= 4; n++)
+        @* The bots you'll play: 1 to 4, each with a name and avatar. Refresh gives a bot a new name and look. *@
+        <section class="bot-list" aria-label="Bots">
+            <div class="bot-list-head">
+                <span>Bots</span>
+                <span class="muted">@bots.Count of @MaxBots</span>
+            </div>
+            @for (var i = 0; i < bots.Count; i++)
             {
-                var count = n;
-                <button aria-pressed="@(count == bots ? "true" : "false")" @onclick="() => PickBots(count)">@count</button>
+                var index = i;
+                var bot = bots[i];
+                <div class="bot-row">
+                    <span class="avatar has-svg"><Avatar Look="@bot.Look" Size="40" Title="@bot.Name" /></span>
+                    <span class="name">@bot.Name</span>
+                    <button class="icon-btn" aria-label="@($"New name and look instead of {bot.Name}")" title="New name and look" @onclick="() => Refresh(index)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+                    </button>
+                    <button class="icon-btn" aria-label="@($"Remove {bot.Name}")" title="Remove" disabled="@(bots.Count <= 1)" @onclick="() => Remove(index)">✕</button>
+                </div>
             }
+            @if (bots.Count < MaxBots)
+            {
+                <button class="add-bot" @onclick="Add"><span aria-hidden="true">+</span> Add a bot</button>
+            }
+        </section>
+
+        @* Only Easy bots exist so far (MVP); Medium and Hard are shown locked until they're built. *@
+        <div class="picker" role="group" aria-label="Bot difficulty">
+            <span>Difficulty</span>
+            <button aria-pressed="true">Easy</button>
+            <button class="locked" disabled aria-label="Medium, coming soon"><span aria-hidden="true">🔒</span> Medium</button>
+            <button class="locked" disabled aria-label="Hard, coming soon"><span aria-hidden="true">🔒</span> Hard</button>
         </div>
 
         <div class="menu-actions">
             <button class="btn btn-primary btn-block" @onclick="Deal">Deal</button>
-            <button class="btn-ghost btn-block" @onclick='() => Nav.NavigateTo("")'>Back</button>
             @if (IsDebug)
             {
                 @* Debug builds only: try the position where "pick up, then play" loops forever. *@
@@ -44,20 +67,54 @@
 </main>
 
 @code {
-    private const string BotsKey = "home.bots";
-    private int bots;
+    private const int MaxBots = Rules.MaxPlayers - 1;
+    // The line-up is kept on the phone as "Name~look|Name~look", so the same bots are there next time.
+    private const string BotsKey = "newgame.bots";
+    private List<Seat> bots = [];
 
     protected override void OnInitialized()
     {
         if (!Profile.Exists) { Nav.NavigateTo("profile?next=new"); return; }
-        bots = Preferences.Default.Get(BotsKey, 3);
+        bots = Load();
+        if (bots.Count == 0)
+            for (var i = 0; i < 3; i++) bots.Add(Game.NewBot(bots.Select(b => b.Name)));
+        Store();
     }
 
-    private void PickBots(int n)
+    private void Add()
     {
-        bots = n;
-        Preferences.Default.Set(BotsKey, n);
+        if (bots.Count >= MaxBots) return;
+        bots.Add(Game.NewBot(bots.Select(b => b.Name)));
+        Store();
     }
+
+    private void Remove(int index)
+    {
+        if (bots.Count <= 1) return;
+        bots.RemoveAt(index);
+        Store();
+    }
+
+    private void Refresh(int index)
+    {
+        bots[index] = Game.NewBot(bots.Select(b => b.Name));   // its old name counts as taken, so it changes
+        Store();
+    }
+
+    private static List<Seat> Load()
+    {
+        var text = Preferences.Default.Get<string?>(BotsKey, null);
+        if (string.IsNullOrEmpty(text)) return [];
+        return text.Split('|')
+            .Select(entry => entry.Split('~'))
+            .Where(parts => parts.Length == 2 && parts[0].Length > 0)
+            .Select(parts => new Seat(parts[0], AvatarLook.Decode(parts[1]), true))
+            .Take(MaxBots)
+            .ToList();
+    }
+
+    private void Store() =>
+        Preferences.Default.Set(BotsKey, string.Join('|', bots.Select(b => $"{b.Name}~{b.Look.Encode()}")));
 
 #if DEBUG
     private const bool IsDebug = true;

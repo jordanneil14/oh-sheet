@@ -2,35 +2,61 @@
 @inject Profile Profile
 @inject NavigationManager Nav
 
-<main class="screen profile">
-    <h1>@(Profile.Exists ? "Your profile" : "Create your player")</h1>
+@* Laid out like Pocket Gaffer's Create Manager: a card with step bars, the name first, then the look. Each step is
+   its own history entry, so the phone's back button or gesture walks back through them. *@
+<main class="menu-shell">
+    <div class="menu-card create-player">
+        <div class="steps" aria-hidden="true">
+            <div class="step-dot active"></div>
+            <div class="step-dot @(step >= 1 ? "active" : "")"></div>
+        </div>
 
-    <div class="avatar-preview">
-        <button class="avatar-button" aria-label="Edit avatar" @onclick="() => editing = true">
-            <Avatar Look="@look" Size="120" Title="Your avatar" />
-        </button>
-        <button class="btn-ghost" @onclick="() => editing = true">Edit avatar</button>
+        @if (step == 0)
+        {
+            <div class="brand">
+                <h1 class="menu-title">@(Profile.Exists ? "Your Player" : "Create Player")</h1>
+                <p class="brand-sub">What should we call you?</p>
+            </div>
+            <form class="create-player-form" @onsubmit="Continue" @onsubmit:preventDefault>
+                <div class="field">
+                    <label for="name">Your name</label>
+                    <input id="name" class="input" @bind="name" @bind:event="oninput" maxlength="16" autocomplete="off"
+                           placeholder="Use a nickname, not your real name" />
+                    <p class="error">@error</p>
+                </div>
+                <button class="btn btn-primary btn-lg btn-block" type="submit" disabled="@string.IsNullOrWhiteSpace(name)">Continue</button>
+            </form>
+        }
+        else
+        {
+            <div class="brand">
+                <h1 class="menu-title">Your Look</h1>
+                <p class="brand-sub">What do you look like, @name?</p>
+            </div>
+            <div class="look-preview">
+                <Avatar Look="@look" Size="140" Title="Your avatar" />
+                <button type="button" class="btn-ghost" @onclick="Randomise">🎲 Randomise</button>
+            </div>
+            <AvatarPicker Look="look" LookChanged="l => look = l" />
+            <div class="look-continue">
+                <button class="btn btn-primary btn-lg btn-block" @onclick="Save">@(Profile.Exists ? "Save" : "Continue")</button>
+            </div>
+        }
+
+        <p class="version">Your name and look stay on this phone. Other players only see them during a game.</p>
     </div>
-
-    <label for="name">Your name</label>
-    <input id="name" class="name-input" @bind="name" @bind:event="oninput" maxlength="16" autocomplete="off" placeholder="Use a nickname, not your real name" />
-    <p class="error">@error</p>
-
-    <div style="flex:1"></div>
-    <button class="btn" @onclick="Save">@(Profile.Exists ? "Save" : "Next")</button>
-    <button class="btn-ghost" @onclick="Cancel">@(Profile.Exists ? "Cancel" : "Back")</button>
-    <p class="muted" style="font-size:13px;margin:0">Your name and avatar stay on this phone. Other players only see them during a game.</p>
 </main>
-
-<AvatarEditor Visible="editing" Look="look" OnDone="AvatarChosen" OnCancel="() => editing = false" />
 
 @code {
     /// <summary>Where to go after saving: "new" when this is part of starting a game.</summary>
     [SupplyParameterFromQuery(Name = "next")] public string? Next { get; set; }
 
+    /// <summary>0 for the name, 1 for the look.</summary>
+    [SupplyParameterFromQuery(Name = "step")] public int? Step { get; set; }
+
+    private int step;
     private string name = "";
     private AvatarLook look = AvatarLook.Default;
-    private bool editing;
     private string? error;
 
     protected override void OnInitialized()
@@ -39,20 +65,26 @@
         look = Profile.Exists ? Profile.Look : AvatarLook.Random(new Random());
     }
 
-    private void AvatarChosen(AvatarLook chosen)
+    protected override void OnParametersSet()
     {
-        look = chosen;
-        editing = false;
+        // The look step needs a valid name; landing on it without one falls back to the name step.
+        step = Step == 1 && Profile.CheckName(name) is null ? 1 : 0;
     }
+
+    private void Continue()
+    {
+        error = Profile.CheckName(name);
+        if (error is not null) return;
+        Nav.NavigateTo(Next is null ? "profile?step=1" : $"profile?next={Next}&step=1");
+    }
+
+    private void Randomise() => look = AvatarLook.Random(new Random());
 
     private void Save()
     {
         error = Profile.CheckName(name);
-        if (error is not null) return;
+        if (error is not null) { Nav.NavigateTo(Next is null ? "profile" : $"profile?next={Next}"); return; }
         Profile.Save(name, look);
-        Nav.NavigateTo(Next == "new" ? "new" : "");
+        Nav.NavigateTo(Next == "new" ? "new" : "", replace: true);
     }
-
-    // Cancelling an edit goes back where it came from; backing out of a first profile goes to the start screen.
-    private void Cancel() => Nav.NavigateTo(Profile.Exists && Next == "new" ? "new" : "");
 }

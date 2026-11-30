@@ -23,7 +23,20 @@ public sealed record Play(ImmutableArray<Card> Cards) : Move
 /// <summary>Pick up the whole play pile; the turn ends.</summary>
 public sealed record PickUp : Move;
 
-/// <summary>Turn over one face-down card (slot 0–2). It plays if legal; otherwise the pile and that card are picked up.</summary>
+/// <summary>
+/// With an empty hand: take one face-up card, or several of the same rank, back into the hand instead of playing
+/// or picking up the pile. The turn ends. It gives a stuck player something else to play after a later pick-up,
+/// so they don't have to hand the same cards straight back (the pick-up loop).
+/// </summary>
+public sealed record TakeFaceUp(ImmutableArray<Card> Cards) : Move
+{
+    public TakeFaceUp(params Card[] cards) : this(cards.ToImmutableArray()) { }
+}
+
+/// <summary>
+/// Turn over one face-down card (slot 0–2). It plays if legal; otherwise it lands on the pile and the player must
+/// then pick the pile up (<see cref="GameState.MustPickUp"/>).
+/// </summary>
 public sealed record FlipBlind(int Slot) : Move;
 
 /// <summary>Give up. Allowed at any point, on your turn or not; the game ends and you are the loser.</summary>
@@ -38,6 +51,7 @@ public sealed record CardsDrawn(int Player, int Count) : GameEvent;
 public sealed record PileBurned(int Player, int Count) : GameEvent;
 public sealed record PlayerSkipped(int Player) : GameEvent;
 public sealed record PilePickedUp(int Player, int Count) : GameEvent;
+public sealed record FaceUpTaken(int Player, ImmutableArray<Card> Cards) : GameEvent;
 public sealed record BlindCardFlipped(int Player, Card Card, bool Played) : GameEvent;
 /// <summary>Position is 1-based: 1 means first out.</summary>
 public sealed record PlayerWentOut(int Player, int Position) : GameEvent;

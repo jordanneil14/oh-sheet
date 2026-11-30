@@ -59,6 +59,14 @@ public class EasyBotTests
     }
 
     [Fact]
+    public void Picks_up_after_flipping_a_face_down_card_that_cant_go()
+    {
+        var g = Playing(["", "3H"], pile: "KH", faceUp: ["", "QS"], faceDown: ["4S", "JS"]).Do(0, new FlipBlind(0));
+
+        Assert.IsType<PickUp>(Bot.ChooseMove(g, 0));
+    }
+
+    [Fact]
     public void Waits_when_it_is_not_its_turn()
     {
         Assert.Null(Bot.ChooseMove(Playing(["9S", "9H"], current: 1), 0));
@@ -127,5 +135,25 @@ public class EasyBotTests
              ;                       // and it's the bot's go with three aces again
 
         Assert.Equal(start, LegalMovesTests.Position(g));
+    }
+}
+
+public class EasyBotTakeFaceUpTests
+{
+    [Fact]
+    public void Stuck_on_face_up_cards_it_takes_its_lowest_instead_of_picking_up()
+    {
+        var g = Table.Playing(["", "3H"], pile: "AH", faceUp: ["9S 4S 4H", "QS"]);
+
+        var move = Assert.IsType<TakeFaceUp>(new Bots.EasyBot(new Random(1)).ChooseMove(g, 0));
+        Assert.Equal([Table.C("4S"), Table.C("4H")], move.Cards.OrderBy(c => c.Suit));
+    }
+
+    [Fact]
+    public void It_still_plays_a_face_up_card_when_one_is_legal()
+    {
+        var g = Table.Playing(["", "3H"], pile: "5H", faceUp: ["9S 4S", "QS"]);
+
+        Assert.IsType<Play>(new Bots.EasyBot(new Random(1)).ChooseMove(g, 0));
     }
 }

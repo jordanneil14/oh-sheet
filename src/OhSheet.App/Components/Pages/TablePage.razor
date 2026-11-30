@@ -63,7 +63,7 @@
                     </div>
                 </div>
 
-                <div class="banner @(Game.Toast is not null ? "toast" : "")" role="status">@(Game.Toast ?? Game.Banner)</div>
+                <div class="banner @(Game.Toast is not null ? "toast" : myTurn ? "my-turn" : "")" role="status">@(Game.Toast ?? Game.Banner)</div>
 
                 @if (S.Phase == Phase.ChoosingFaceUp && !me.IsReady)
                 {
@@ -72,7 +72,7 @@
             </section>
         </div>
 
-        <section class="mine" @ref="mineEl" aria-label="Your table cards" data-mode="@(myTurn && me.Source == Source.FaceDown ? "down" : "")">
+        <section class="mine" @ref="mineEl" aria-label="Your table cards" data-mode="@(myTurn && me.Source == Source.FaceDown && !S.MustPickUp ? "down" : "")">
             @for (var i = 0; i < 3; i++)
             {
                 var up = me.FaceUp[i];
@@ -95,7 +95,16 @@
             }
         </section>
 
-        @if (me.Hand.IsEmpty)
+        @if (me.Hand.IsEmpty && myTurn && me.Source == Source.FaceUp && !S.MustPickUp)
+        {
+            @* Instead of playing or picking up, an empty hand may take face-up card(s) of one rank back into it. *@
+            var taking = selected.Where(c => me.FaceUp.Contains(c)).ToArray();
+            <div class="hand-empty take-up">
+                <button class="btn-ghost" disabled="@(taking.Length == 0)" @onclick="() => TakeIntoHand(taking)">@TakeLabel(taking)</button>
+                <span>Tap face-up cards of one rank, then take them into your hand instead of picking up the pile</span>
+            </div>
+        }
+        else if (me.Hand.IsEmpty)
         {
             <div class="hand-empty">@OutLabel()</div>
         }
@@ -110,9 +119,19 @@
             </section>
         }
 
-        <footer class="foot">
-            <span class="cap">@(myTurn ? Hint : "")</span>
-        </footer>
+        @* With hints off there's no footer at all, so the table cards and hand sit lower. *@
+        @if (Hints.Show)
+        {
+            <footer class="foot">
+                @if (myTurn)
+                {
+                    <div class="hint" role="note">
+                        <span><strong>Hint:</strong> @Hint</span>
+                        <button class="hint-close" aria-label="Close hint. Turn hints back on in Settings" @onclick="CloseHint">✕</button>
+                    </div>
+                }
+            </footer>
+        }
 
         @if (S.Phase != Phase.Over)
         {
@@ -128,7 +147,10 @@
                         <h2 id="settingsTitle">Settings</h2>
                         <button class="release-notes-close" aria-label="Close" @onclick="() => showSettings = false">✕</button>
                     </div>
-                    @* Settings go here. *@
+                    <div class="setting-row">
+                        <span>Show hints<br /><small class="muted">The controls, at the bottom of the table</small></span>
+                        <button class="switch" role="switch" aria-checked="@(Hints.Show ? "true" : "false")" aria-label="Show hints" @onclick="ToggleHints"></button>
+                    </div>
                 </div>
             </div>
         }
@@ -278,6 +300,21 @@
     }
 
 
+    private void CloseHint() => Hints.Show = false;
+    private void ToggleHints() => Hints.Show = !Hints.Show;
+
+    private void TakeIntoHand(Card[] cards)
+    {
+        if (Game.Try(new TakeFaceUp(cards))) selected.Clear();
+    }
+
+    private static string TakeLabel(Card[] cards) => cards.Length switch
+    {
+        0 => "Take into hand",
+        1 => $"Take the {Card.RankLabel(cards[0].Rank)} into hand",
+        _ => $"Take {cards.Length} × {Card.RankLabel(cards[0].Rank)} into hand",
+    };
+
     private void ReadyClicked() => Game.Try(new Ready());
     private void AskLeave() => askLeave = true;
     private void KeepPlaying() => askLeave = false;
@@ -366,18 +403,18 @@
 
         if (run >= 2 && top.Rank != Rank.Eight)
         {
-            const int step = 20;
+            const int step = 17;
             var below = pile.Count > run ? 1 : 0;
             var half = (run - 1) * step / 2;
             var view = pile.Skip(pile.Count - run - below).ToList();
             for (var k = 0; k < view.Count; k++)
             {
                 var j = k - below;
-                var x = j < 0 ? -half - 9 : -half + j * step;
+                var x = j < 0 ? -half - 8 : -half + j * step;
                 var tilt = j < 0 ? Tilt(view[k]) : 0;
                 cards.Add(new(view[k], $"transform:translate({x}px,0) rotate({tilt}deg)", false));
             }
-            return new(cards, chip, $"margin-left:{half + below * 9}px;margin-right:{half}px", label);
+            return new(cards, chip, $"margin-left:{half + below * 8}px;margin-right:{half}px", label);
         }
 
         var ei = -1;
@@ -394,12 +431,12 @@
             string style;
             if (ghost)
             {
-                style = $"transform:translate({20 + gi * 8}px,{-10 - gi * 4}px) rotate({10 + gi * 4}deg)";
+                style = $"transform:translate({17 + gi * 7}px,{-8 - gi * 3}px) rotate({10 + gi * 4}deg)";
                 gi++;
             }
             else
             {
-                style = $"transform:translate({(si - solid + 1) * 9}px,0) rotate({Tilt(shown[k])}deg)";
+                style = $"transform:translate({(si - solid + 1) * 8}px,0) rotate({Tilt(shown[k])}deg)";
                 si++;
             }
             cards.Add(new(shown[k], style, ghost));

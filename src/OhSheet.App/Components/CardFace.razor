@@ -1,16 +1,30 @@
 @* One card face. Size comes from the parent's class (card, small, mini, pcard); everything inside scales in em. *@
 <div class="face">
     <div class="corner"><b>@Card.RankLabel(Value.Rank)</b><i>@Card.SuitSymbol(Value.Suit)</i></div>
-    <div class="pip">@Card.SuitSymbol(Value.Suit)</div>
+    @if (Value.Rank is Rank.Jack or Rank.Queen or Rank.King)
+    {
+        <CourtFigure Value="Value" />
+    }
+    else
+    {
+        <div class="pip">@Card.SuitSymbol(Value.Suit)</div>
+    }
     <div class="corner br"><b>@Card.RankLabel(Value.Rank)</b><i>@Card.SuitSymbol(Value.Suit)</i></div>
+    @if (IsPower(Value))
+    {
+        @* Power cards are marked with a bolt in the top right; a gold rim would look like a selected card. *@
+        <svg class="bolt" viewBox="0 0 12 18" aria-hidden="true"><path d="M7.5 0.5 L1 10 L5.4 10 L4.2 17.5 L11 7.4 L6.5 7.4 Z" /></svg>
+    }
 </div>
 
 @code {
     [Parameter, EditorRequired] public Card Value { get; set; }
 
-    /// <summary>Extra classes for a card: red suits, and the gold rim on power cards (2, 8, 10).</summary>
-    public static string Classes(Card c) =>
-        (c.IsRed ? " red" : "") + (CardRules.PlaysOnAnything(c.Rank) ? " power" : "");
+    /// <summary>Power cards: 2 (reset), 7 (skip), 8 (invisible) and 10 (burn).</summary>
+    public static bool IsPower(Card c) => CardRules.PlaysOnAnything(c.Rank) || c.Rank == Rank.Seven;
+
+    /// <summary>Extra classes for a card: red suits.</summary>
+    public static string Classes(Card c) => c.IsRed ? " red" : "";
 
     /// <summary>A stable key for a card, used by the gesture script.</summary>
     public static string Key(Card c) => $"{(int)c.Rank}-{(int)c.Suit}";

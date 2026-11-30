@@ -51,12 +51,12 @@ The goal is to get rid of every card; the last player still holding cards is the
 1. Play one card, or several of the same rank, that is equal to or higher than the top of the pile (aces high).
 2. If the hand drops below 3 cards and the draw pile has cards, draw back up to 3 automatically.
 3. If you cannot or choose not to play, pick up the entire pile. Your turn carries on: you must then play a card onto the now-empty pile, where anything goes.
-4. With the draw pile and hand empty, play from face-up cards. With those gone, flip one blind card: if it is legal it plays, otherwise you pick up the pile plus that card and, as with any pick-up, must then play a card from your hand.
+4. With the draw pile and hand empty, play from face-up cards. Instead of playing or picking up the pile, a player with an empty hand may take one of their face-up cards, or several of the same rank (both 8s, say), back into their hand; the pile stays where it is and their turn ends. With those gone, flip one blind card: if it is legal it plays, otherwise it goes on the pile and you must pick up the pile (that card included) and, as with any pick-up, then play a card from your hand.
 5. You are out when your blind cards are gone. Play continues until one player remains.
 
 > Diagram: turn flow · 2 decisions, 3 outcomes. See it in the [live spec](https://claude.ai/artifact/AD6wrEiaGwBwFdTRMhBPgd).
 
-"Legal card" is checked against hand first, then face-up cards, then a blind flip; a blind card that fails is picked up with the pile.
+"Legal card" is checked against hand first, then face-up cards, then a blind flip; a blind card that fails lands on the pile and is picked up with it.
 
 **Power cards**
 
@@ -137,26 +137,26 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 
 1. Home: Play vs bots, Private room, Join with code, profile and settings. A Public rooms button appears from v1.1; it is hidden at MVP, not shown greyed out. Until the game is unlocked, Home also shows the free games left and an Unlock for £0.99 button.
 2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready.
-3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message counts progress ("Tap 1 more card to put face up (2 of 3)"), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose.
+3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message says how many are left ("Choose 1 more to put face up", short enough for two lines between the side seats), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose. Bots put their face-up cards down where you can watch: one card at a time, a random bot each time, about half a second apart.
 4. Table: the main game screen (below).
 5. Results: finishing order with the loser last, headed "Oh Sheet! You're the loser" when it's you (or "Oh Sheet! Cal's the loser" for someone else); Rematch and Leave.
 6. Rules: the active ruleset with a 20-second animated explainer per power card. At MVP this is how new players learn; a guided tutorial follows in v1.1.
-7. Settings: sound, haptics, colour-blind deck, reduce motion, buttons instead of gestures, Restore purchases, Reset profile, Privacy policy.
+7. Settings: sound, haptics, colour-blind deck, reduce motion, buttons instead of gestures, show hints, Restore purchases, Reset profile, Privacy policy.
 
 **Table layout (top to bottom)**
 
-- Opponents round the table: seated in turn order, clockwise from your left (up the left side, across the top, down the right). Each seat shows name, hand count, and their 3 face-up cards over 3 face-down backs, as large as the seat allows. The current player is outlined in gold. Every seat shows an avatar (a picture, not an initial). Real players show the one they chose; each bot gets a random avatar from the same options, picked fresh each game. Online, a small bot badge on a bot's avatar tells it apart from a real player, and the current player's avatar is ringed by the turn timer.
+- Opponents round the table: seated in turn order, clockwise from your left (up the left side, across the top, down the right). Each seat shows name, hand count, and their 3 face-up cards over 3 face-down backs, as large as the seat allows. The current player is outlined in gold. Every seat shows an avatar (a picture, not an initial). Real players show the one they chose. In solo play you choose your bots on the New Game screen: a list of 1–4, each with a name and avatar, where you can add or remove a bot, or refresh one for a new name and look; they keep these for rematches. Online, each bot gets a random avatar from the same options, picked fresh each game. Online, a small bot badge on a bot's avatar tells it apart from a real player, and the current player's avatar is ringed by the turn timer.
 - Centre: draw pile with count, play pile with the top 3 cards fanned (an 8 on top is drawn see-through and nudged up and to the side, so the card it hides stays readable; when the top 2 or 3 cards share a rank, they fan wider so every corner reads, with a gold chip such as "3×7" so the player can see one more burns it, and an 8 ends that run; stacked 8s keep their see-through look and show the same chip), burn pile; a banner for the current constraint ("Sam skipped by a 7", "Play on the 9 beneath"), kept to two short lines so it fits between the side seats.
 - Your table cards: 3 face-up over 3 face-down, shown large (50 × 70 pt) so they read at a glance, with each face-down card peeking out below-left of its face-up card.
-- Your hand: a fan along a shallow arc, auto-sorted by rank, power cards rimmed in gold. The centred card is enlarged; swipe to bring others to the centre.
-- No Play or Pick up buttons by default: cards are pulled up to play and the pile is double-tapped to pick up. Play and Pick up buttons (56 pt tall, within thumb reach) appear when VoiceOver or TalkBack is on, or with the "Buttons instead of gestures" setting.
+- Your hand: a fan along a shallow arc, auto-sorted by rank, power cards (2, 7, 8, 10) marked with a small gold bolt in the top right (a gold rim would look like a selected card). The centred card is enlarged; swipe to bring others to the centre.
+- No Play or Pick up buttons by default: cards are pulled up to play and the pile is double-tapped to pick up. On your turn a gold hint bar at the bottom says so ("Hint: Pull a card up to play · double-tap the pile to pick up"); its ✕ closes it for good, and Settings → Show hints brings it back. Play and Pick up buttons (56 pt tall, within thumb reach) appear when VoiceOver or TalkBack is on, or with the "Buttons instead of gestures" setting.
 
 **Card sizes** (on a 375 pt wide phone, as tuned in the prototype)
 
 | Cards | Size (pt) |
 | --- | --- |
 | Your hand | 74 × 106; the centred card is enlarged about 16% |
-| Play pile | 62 × 88 |
+| Play pile | 56 × 80 |
 | Your face-up and face-down cards | 50 × 70 |
 | Opponents' face-up and face-down cards | 27 × 39 |
 
@@ -183,11 +183,11 @@ Lower side seats sit below the piles, beside the turn banner; upper side seats s
 
 **End game**
 
-- Once the draw pile is empty and your hand is played out, your face-up table cards become playable: unplayable ones dim, a tap selects (same rank only), and a short pull up (about 45 px) plays them. If none can be played, double-tap the pile; picked-up cards go to your hand and the face-up cards stay on the table.
-- With face-up cards gone, your face-down cards outline in gold and bob gently. Tap one to flip it: it shows for a moment, then plays if it beats the pile, or you pick up the pile plus that card. Picking up by choice is blocked during blind play.
+- Once the draw pile is empty and your hand is played out, your face-up table cards become playable: unplayable ones dim, a tap selects (same rank only), and a short pull up (about 45 px) plays them. If none can be played, double-tap the pile; picked-up cards go to your hand and the face-up cards stay on the table. Or tap face-up cards of one rank and tap "Take into hand" in the empty hand area: they move to your hand, the pile stays, and play passes on.
+- With face-up cards gone, your face-down cards outline in gold and bob gently. Tap one to flip it: it plays if it beats the pile. If it doesn't, it lands on top of the pile, the banner says it can't go, and you double-tap the pile to pick everything up, that card included; nothing else can be played until you do. Picking up by choice is otherwise blocked during blind play.
 - A player is out when their hand, face-up and face-down cards are all gone. Their seat greys and shows their place ("Out · 2nd"), and play skips them. Going out on a 10 or four of a kind burns the pile but does not give another go.
 - When one player is left, a results panel lists the finishing order with the loser highlighted last under the "Oh Sheet! You're the loser" heading, and offers Rematch and Leave, solo or online. Rematch deals a new game at the same table (same bots, or the same room); Leave goes back to Home.
-- There is no turn limit: a game runs until one player is left. Because a pick-up is followed by a play, a game can occasionally loop forever: a player whose only hand cards are the ones they just picked up (say three aces) must play them straight back, and the next player may be in the same position. This is allowed, and Leave is the way out. Any player can forfeit at any point, on their turn or not, by tapping Leave in the top-right corner of the table. A confirm popup ("Leave the game? Leaving forfeits the game, so you'll be the loser.", with Leave and Keep playing) means it is never hit by accident. Leaving takes the player back to Home.
+- There is no turn limit: a game runs until one player is left. Because a pick-up is followed by a play, a game can occasionally loop forever: a player whose only hand cards are the ones they just picked up (say three aces) must play them straight back, and the next player may be in the same position. Taking a face-up card into an empty hand breaks this: after the next pick-up the player has another card to play instead of handing the same ones back. Each take uses up face-up cards for good, and Easy bots take their lowest face-up card(s) whenever they are stuck with an empty hand, so a bot never loops. Two people can still choose to keep looping, and Leave is the way out. Any player can forfeit at any point, on their turn or not, by tapping Leave in the top-right corner of the table. A confirm popup ("Leave the game? Leaving forfeits the game, so you'll be the loser.", with Leave and Keep playing) means it is never hit by accident. Leaving takes the player back to Home.
 - A forfeit ends the game at once, solo or online, and the forfeiting player is the loser. Players already out keep their places; everyone else still in is placed by how many cards they hold, fewest first. The results panel shows the forfeiter last, marked "Forfeited".
 
 **Accessibility**
@@ -198,11 +198,11 @@ Lower side seats sit below the piles, beside the turn banner; upper side seats s
 
 ## AI opponents
 
-MVP ships Easy bots only; Normal and Hard follow in v1.1. All three levels run on-device from one heuristic engine, so solo play works offline and bots can fill online seats with the same code on the server.
+MVP ships Easy bots only; Normal and Hard follow in v1.1. The New Game screen already shows a difficulty picker, with Easy chosen and Medium (Normal) and Hard locked until they ship. All three levels run on-device from one heuristic engine, so solo play works offline and bots can fill online seats with the same code on the server.
 
 | Level | Behaviour | Target win rate vs average human |
 | --- | --- | --- |
-| Easy | Plays every card it holds of the lowest legal rank in one go, from its hand or its face-up cards; never saves power cards: a 2, 8 or 10 goes as soon as it is the lowest card it can play; picks its 3 face-up cards at random | 25% |
+| Easy | Plays every card it holds of the lowest legal rank in one go, from its hand or its face-up cards; never saves power cards: a 2, 8 or 10 goes as soon as it is the lowest card it can play; with an empty hand and no legal face-up card, takes its lowest face-up card(s) into its hand rather than picking up; picks its 3 face-up cards at random | 25% |
 | Normal | Saves 2s, 8s and 10s for when it would otherwise pick up; plays every card of a rank together to thin its hand; puts its 2s, 8s, 10s and highest cards face up and keeps its low cards in hand | 45% |
 | Hard | Chooses face-up cards like Normal, then weighs each playable rank instead of taking the lowest. When the next player is close to going out (3 or fewer cards, or already on their table cards) it skips them with a 7, plays a rank their face-up cards can't beat, and spends a 10 to burn; it completes four of a kind whenever it can. No card counting | 60% |
 
@@ -313,7 +313,7 @@ Alternative if the table animation proves too heavy for MAUI: Unity for the clie
 - `Card { Rank, Suit }` and `Ruleset { PowerCards, Toggles, HandSize, Timer }`.
 - `GameState { Ruleset, DrawPile, PlayPile, BurnPile, Players[], CurrentPlayer, Direction, Constraint, MoveNumber, Seed }`.
 - `PlayerState { Id, Hand, FaceUp[3], FaceDown[3], IsOut, FinishPosition, IsBot }`.
-- `Move = Play(cards) | PickUp | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
+- `Move = Play(cards) | PickUp | TakeFaceUp(cards) | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
 - Engine API: `LegalMoves(state, player)`, `Apply(state, move) → state + events`, `ViewFor(state, player)`.
 
 **Server counts:** the server keeps daily totals only: rooms opened, games finished, and how often each house rule is switched on (from v1.1). Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.

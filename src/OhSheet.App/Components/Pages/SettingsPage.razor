@@ -8,6 +8,11 @@
     <h1>Settings</h1>
 
     <div class="row">
+        <span>Show hints<br /><small class="muted">The controls, at the bottom of the table</small></span>
+        <button class="switch" role="switch" aria-checked="@(Hints.Show ? "true" : "false")" aria-label="Show hints" @onclick="() => Hints.Show = !Hints.Show"></button>
+    </div>
+
+    <div class="row">
         <span>Restore purchases</span>
         <button class="btn-ghost" disabled="@busy" @onclick="Restore">Restore</button>
     </div>

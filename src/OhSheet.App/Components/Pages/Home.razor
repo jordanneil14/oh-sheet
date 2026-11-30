@@ -27,19 +27,16 @@
             </div>
 
             <p class="version">
+                @* "What's new" comes back with the next version; v1.0 has nothing to compare against. *@
                 @Version ·
-                <a class="link" href="" @onclick="() => showNotes = true" @onclick:preventDefault>What's new</a> ·
                 <a class="link" href="settings">Settings</a>
             </p>
         </div>
     </main>
-
-    <ReleaseNotesModal Visible="showNotes" OnClose="() => showNotes = false" />
 }
 
 @code {
     private bool ready;
-    private bool showNotes;
 
     // The display version (1.0). Windows reports a four-part version (1.0.0.0), so only major.minor is shown.
     private static string Version => $"v{AppInfo.Current.Version.Major}.{AppInfo.Current.Version.Minor}";

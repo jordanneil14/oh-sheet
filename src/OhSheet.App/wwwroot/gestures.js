@@ -3,7 +3,8 @@
 // a mostly-upward drag is taken over here instead. The first 8 px decide which it is, so the two never fight.
 window.ohSheet = {
     attach(el, dotnet, zone, pullDistance) {
-        if (el.__ohSheet) return;
+        // el is null when Blazor hands over a reference to an element that has since gone (the hand, once empty).
+        if (!el || el.__ohSheet) return;
         el.__ohSheet = true;
         let s = null;
         if (zone === 'hand') window.ohSheet.fan(el);
@@ -21,11 +22,16 @@ window.ohSheet = {
                 s.mode = dy < 0 && Math.abs(dy) > Math.abs(dx) ? 'pull' : 'pan';
                 if (s.mode === 'pull') {
                     s.card.setPointerCapture(e.pointerId);
-                    s.ghost = window.ohSheet.lift(s.card);
+                    // Pulling a selected card plays the whole selection, so every selected card lifts with it.
+                    s.cards = s.card.classList.contains('sel')
+                        ? [s.card, ...[...el.querySelectorAll('[data-card].sel')].filter(c => c !== s.card)]
+                        : [s.card];
+                    s.ghosts = s.cards.map(c => window.ohSheet.lift(c));
+                    s.ghosts[0].style.zIndex = '1001';   // the card under the finger stays on top
                 }
             }
             if (s.mode === 'pull') {
-                s.ghost.style.transform = `translate(${dx * 0.25}px, ${Math.min(0, dy)}px)`;
+                for (const g of s.ghosts) g.style.transform = `translate(${dx * 0.25}px, ${Math.min(0, dy)}px)`;
                 const dt = e.timeStamp - s.lastT;
                 if (dt > 0) s.vy = (e.clientY - s.lastY) / dt;
             } else if (s.mode === 'pan' && s.type === 'mouse') {
@@ -39,8 +45,8 @@ window.ohSheet = {
             const st = s; s = null;
             const dy = e.clientY - st.y0;
             if (st.mode === 'pull') {
-                st.ghost.remove();
-                st.card.style.opacity = '';
+                for (const g of st.ghosts) g.remove();
+                for (const c of st.cards) c.style.opacity = '';
                 const played = e.type === 'pointerup' && (dy < -pullDistance || (st.vy < -0.6 && dy < -35));
                 if (played) dotnet.invokeMethodAsync('OnPull', zone, st.card.dataset.card);
             } else if (!st.mode && e.type === 'pointerup') {

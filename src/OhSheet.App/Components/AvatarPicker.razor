@@ -1,0 +1,80 @@
+@* The rows for choosing a look, laid out like Pocket Gaffer's: tiles for hair style, facial hair and T-shirt (each a
+   small avatar wearing that option), swatches for hair and skin colour. Every change hands back a new look
+   through LookChanged. *@
+<div class="look-picker">
+    <div class="look-row-label">Hair style</div>
+    <div class="look-tiles">
+        @foreach (var h in Enum.GetValues<AvatarHair>())
+        {
+            var option = Look with { Hair = h };
+            <button type="button" class="look-tile @(Look.Hair == h ? "selected" : "")" aria-label="@h"
+                    aria-pressed="@(Look.Hair == h ? "true" : "false")" @onclick="() => Pick(option)">
+                <Avatar Look="@option" Size="40" Title="@h.ToString()" />
+            </button>
+        }
+    </div>
+
+    <div class="look-row-label">Facial hair</div>
+    <div class="look-tiles">
+        @foreach (var f in Enum.GetValues<AvatarFacialHair>())
+        {
+            var option = Look with { FacialHair = f };
+            <button type="button" class="look-tile @(Look.FacialHair == f ? "selected" : "")" aria-label="@f"
+                    aria-pressed="@(Look.FacialHair == f ? "true" : "false")" @onclick="() => Pick(option)">
+                <Avatar Look="@option" Size="40" Title="@f.ToString()" />
+            </button>
+        }
+    </div>
+
+    @{ var hasHair = Look.Hair != AvatarHair.Bald; }
+    <div class="look-row-label">
+        Hair colour
+        @if (!hasHair)
+        {
+            <span class="look-row-note">No hair to colour</span>
+        }
+    </div>
+    <div class="look-swatches @(hasHair ? "" : "disabled")">
+        @for (var i = 0; i < AvatarLook.HairColours.Length; i++)
+        {
+            var index = i;
+            var (label, hex) = AvatarLook.HairColours[index];
+            <button type="button" class="look-swatch @(Look.HairColour == index ? "selected" : "")" style="@("background:" + hex)"
+                    aria-label="@label" aria-pressed="@(Look.HairColour == index ? "true" : "false")" disabled="@(!hasHair)"
+                    @onclick="() => Pick(Look with { HairColour = index })"></button>
+        }
+    </div>
+
+    <div class="look-row-label">Skin colour</div>
+    <div class="look-swatches">
+        @for (var i = 0; i < AvatarLook.SkinTones.Length; i++)
+        {
+            var index = i;
+            var (label, hex) = AvatarLook.SkinTones[index];
+            <button type="button" class="look-swatch @(Look.Skin == index ? "selected" : "")" style="@("background:" + hex)"
+                    aria-label="@label" aria-pressed="@(Look.Skin == index ? "true" : "false")"
+                    @onclick="() => Pick(Look with { Skin = index })"></button>
+        }
+    </div>
+
+    <div class="look-row-label">T-shirt</div>
+    <div class="look-tiles">
+        @for (var i = 0; i < AvatarLook.ShirtColours.Length; i++)
+        {
+            var index = i;
+            var option = Look with { Shirt = index };
+            var label = AvatarLook.ShirtColours[index].Name;
+            <button type="button" class="look-tile @(Look.Shirt == index ? "selected" : "")" aria-label="@label"
+                    aria-pressed="@(Look.Shirt == index ? "true" : "false")" @onclick="() => Pick(option)">
+                <Avatar Look="@option" Size="40" Title="@label" />
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AvatarLook Look { get; set; } = AvatarLook.Default;
+    [Parameter] public EventCallback<AvatarLook> LookChanged { get; set; }
+
+    private Task Pick(AvatarLook look) => LookChanged.InvokeAsync(look);
+}

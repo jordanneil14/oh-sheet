@@ -80,36 +80,58 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(0, 0, 0, .18); text-align: left; }
 .me .name { font-weight: 600; font-size: 17px; }
 .me .edit { margin-left: auto; color: var(--muted); font-size: 14px; }
+/* New Game: the bots you'll play, each with a refresh and a remove button. */
+.bot-list { display: flex; flex-direction: column; gap: 6px; }
+.bot-list-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; padding: 0 2px; }
+.bot-row { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; border-radius: 14px; background: rgba(0, 0, 0, .18); }
+.bot-row .name { flex: 1; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot-row .avatar { width: 40px; height: 40px; }
+.icon-btn { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
+.icon-btn:active:not(:disabled) { background: rgba(0, 0, 0, .25); color: var(--text); }
+.icon-btn:disabled { opacity: .3; cursor: default; }
+.add-bot { height: 44px; border-radius: 14px; border: 1.5px dashed var(--line); color: var(--muted); font-weight: 600; }
+.add-bot:active { background: rgba(0, 0, 0, .18); }
 .avatar { width: 44px; height: 44px; flex: none; border-radius: 50%; background: rgba(0, 0, 0, .25); display: grid; place-items: center; font-size: 26px; line-height: 1; }
 .picker { display: flex; align-items: center; gap: 8px; }
-.picker span { width: 64px; color: var(--muted); font-size: 14px; }
+.picker > span { flex: none; width: 74px; color: var(--muted); font-size: 14px; }
 .picker button { flex: 1; height: 44px; border-radius: 12px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
 .picker button[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.picker button.locked { background: transparent; opacity: .6; cursor: default; font-size: 13px; white-space: nowrap; }
 .free { text-align: center; color: var(--muted); font-size: 14px; margin: 0; }
 .home .spacer { flex: 1; }
 .home-foot { display: flex; justify-content: center; gap: 18px; }
 
-/* ---------- Profile ---------- */
-.profile { gap: 16px; }
-.profile label { font-weight: 600; }
-.profile input { height: 50px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); color: var(--text); padding: 0 14px; font: inherit; font-size: 17px; }
-.avatar-preview { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.avatar-preview .avatar-svg { border-radius: 50%; background: rgba(0, 0, 0, .25); }
-.option { display: flex; flex-direction: column; gap: 8px; }
-.option-label { font-weight: 600; font-size: 14px; }
-.name-input { height: 60px !important; font-size: 20px !important; }
-.avatar-button { border-radius: 50%; padding: 0; }
-.avatar-editor { width: min(400px, 100%); max-height: 88vh; text-align: left; gap: 12px; }
-.avatar-editor-body { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 2px; }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.tile { aspect-ratio: 1; border-radius: 14px; background: rgba(0, 0, 0, .22); border: 2px solid transparent; display: grid; place-items: center; padding: 0; }
-.tile[aria-pressed="true"] { border-color: var(--gold); background: rgba(239, 189, 74, .18); }
+/* ---------- Create player (laid out like Pocket Gaffer's Create Manager) ---------- */
+.menu-shell:has(.create-player) { align-items: flex-start; }
+/* Auto margins centre the card down the screen, and still let the taller look step scroll from its top. */
+.create-player { gap: 12px; padding-top: 1.6rem; margin-block: auto; }
+.create-player .brand { margin-bottom: .4rem; }
+.brand-sub { margin: .35rem 0 0; color: var(--muted); }
+.steps { display: flex; gap: .5rem; justify-content: center; margin-bottom: .4rem; }
+.step-dot { width: 26px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .3); }
+.step-dot.active { background: var(--gold); }
+.create-player-form { display: flex; flex-direction: column; gap: 4px; }
+.field label { display: block; margin-bottom: .4rem; font-size: .82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.input { width: 100%; height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; font-size: 17px; -webkit-user-select: text; user-select: text; }
+.input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(239, 189, 74, .2); }
+.field .error { margin-top: 6px; }
+.btn-lg { height: 54px; font-size: 1.02rem; }
+.look-preview { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: .4rem 0 .8rem; background: #123a2f; border-bottom: 1px solid var(--line); }
+.look-preview .avatar-svg { border-radius: 50%; background: rgba(0, 0, 0, .25); }
+.look-picker { padding: 0 4px 4px; }
+.look-row-label { display: flex; justify-content: space-between; gap: .6rem; font-size: .8rem; font-weight: 600; color: var(--muted); margin: .9rem 0 .45rem; text-transform: uppercase; letter-spacing: .04em; }
+.look-row-note { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.look-tiles, .look-swatches { display: flex; flex-wrap: wrap; gap: .45rem; }
+.look-tile { width: 52px; height: 52px; padding: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); border-radius: 10px; }
+.look-tile.selected { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; background: rgba(239, 189, 74, .18); }
+.look-swatch { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .35); }
+.look-swatch.selected { outline: 2px solid var(--gold); outline-offset: 2px; }
+.look-swatches.disabled { opacity: .3; }
+.look-swatches.disabled .look-swatch { cursor: default; }
+.look-continue { margin-top: 1rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { height: 36px; padding: 0 12px; border-radius: 999px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .chip[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; }
-.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
-.swatch { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .3); }
-.swatch[aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: 2px; }
 .avatar-svg { display: block; flex: none; }
 .avatar.has-svg { background: none; }
 .avatar .avatar-svg { border-radius: 50%; background: rgba(0, 0, 0, .25); }
@@ -124,44 +146,47 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .card { position: relative; width: 84px; height: 120px; font-size: 11.35px; flex: none; }
 .face { position: absolute; inset: 0; border-radius: .9em; background: var(--card); color: var(--ink); box-shadow: 0 .15em 0 rgba(0, 0, 0, .18), 0 .7em 1.6em rgba(0, 0, 0, .38); display: grid; place-items: center; }
 .red .face { color: var(--red); }
-.power .face { box-shadow: inset 0 0 0 .2em var(--gold), 0 .15em 0 rgba(0, 0, 0, .18), 0 .7em 1.6em rgba(0, 0, 0, .38); }
+/* Power cards (2, 7, 8, 10): a gold bolt in the top right, outlined so it reads on the cream face. */
+.bolt { position: absolute; top: .6em; right: .7em; width: 1.5em; height: 2.25em; fill: var(--gold); stroke: var(--ink); stroke-width: .9; stroke-linejoin: round; }
 .corner { position: absolute; top: .55em; left: .65em; display: flex; flex-direction: column; align-items: center; line-height: .92; font-family: var(--idx); font-weight: 700; }
 .corner b { font-size: 2.3em; letter-spacing: -.02em; }
 .corner i { font-style: normal; font-size: 1.6em; }
 .corner.br { top: auto; left: auto; bottom: .55em; right: .65em; transform: rotate(180deg); }
 .pip { font-size: 3.4em; }
+/* Jack, queen and king pictures sit between the corner indexes. */
+.court { position: absolute; left: 26%; top: 7%; width: 48%; height: 86%; }
+.corner { z-index: 1; }   /* indexes stay on top of a court picture */
+.court text { font-family: var(--idx); font-weight: 700; }
 .back { position: absolute; inset: 0; border-radius: .9em; background: repeating-linear-gradient(45deg, var(--back) 0 .5em, #6a1f2a .5em 1em); border: .25em solid var(--card); box-shadow: 0 .4em 1em rgba(0, 0, 0, .35); }
 .dim .face { filter: brightness(.6) saturate(.55); box-shadow: 0 .1em 0 rgba(0, 0, 0, .12); }
 .sel .face { box-shadow: 0 0 0 .3em var(--gold), 0 .7em 1.6em rgba(0, 0, 0, .38); }
 .small { width: 56px; height: 78px; font-size: 7.55px; }
-.small .corner.br, .mini .corner.br { display: none; }
 .mini { width: 34px; height: 49px; font-size: 4.65px; }
-.mini .corner b { font-size: 3.4em; }
-.mini .corner i { font-size: 2.6em; }
-.mini .pip { display: none; }
 
 /* ---------- Table ---------- */
 .table { height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; background: radial-gradient(120% 80% at 50% 35%, var(--felt) 0%, var(--felt-deep) 100%); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden; }
 .tablearea { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.centre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px; padding-top: 176px; }
-.has-sides .banner { max-width: calc(100% - 270px); font-size: 13.5px; }
+.centre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding-top: 176px; }
+.has-sides .banner { max-width: calc(100% - 270px); font-size: 12.5px; }
+/* With seats either side, the Ready button has to fit in the same gap as the banner. */
+.has-sides .ready { max-width: calc(100% - 270px); height: 38px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
 /* Wide gaps so the draw and burnt piles stay clear of the play pile, even when a run fans out. */
-.piles { display: flex; align-items: flex-end; justify-content: center; gap: 34px; }
-.slot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.cap { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-.deck, .burn { position: relative; width: 50px; height: 72px; font-size: 6.75px; }
+.piles { display: flex; align-items: flex-end; justify-content: center; gap: 24px; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.cap { font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.deck, .burn { position: relative; width: 42px; height: 60px; font-size: 5.65px; }
 .deck .back:nth-child(2) { transform: translate(2px, -2px); }
 .deck .back:nth-child(3) { transform: translate(4px, -4px); }
 .deck.empty, .burn { border-radius: 8px; border: 1.5px dashed var(--line); }
 .deck.empty .back { display: none; }
-.burn { display: grid; place-items: center; color: var(--muted); font-family: var(--ui); font-weight: 700; font-size: 20px; }
+.burn { display: grid; place-items: center; color: var(--muted); font-family: var(--ui); font-weight: 700; font-size: 17px; }
 .pile-slot { cursor: pointer; touch-action: manipulation; padding: 8px; margin: -8px; border-radius: 12px; }
-.pile { position: relative; width: 68px; height: 97px; transition: margin .2s ease-out; }
+.pile { position: relative; width: 56px; height: 80px; transition: margin .2s ease-out; }
 .pile.empty { border-radius: 8px; border: 1.5px dashed var(--line); }
-.pcard { position: absolute; inset: 0; font-size: 9.2px; }
+.pcard { position: absolute; inset: 0; font-size: 7.6px; }
 .pcard.see-through { opacity: .5; }
 .run-chip { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 1; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--ink); font-family: var(--ui); font-weight: 700; font-size: 12px; line-height: 1.3; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
-.banner { min-height: 34px; padding: 7px 14px; border-radius: 999px; background: rgba(0, 0, 0, .22); font-size: 14px; text-align: center; max-width: 92%; }
+.banner { min-height: 30px; padding: 5px 12px; border-radius: 999px; background: rgba(0, 0, 0, .22); font-size: 13px; text-align: center; max-width: 92%; }
 .banner.toast { background: var(--gold); color: var(--ink); font-weight: 600; }
 .ready { height: 44px; padding: 0 28px; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 600; font-size: 15px; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
 .ready:disabled { background: rgba(0, 0, 0, .25); color: var(--muted); border: 1px solid var(--line); box-shadow: none; cursor: default; }
@@ -169,6 +194,8 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 /* Bots round the table: up the left side, across the top, down the right (play goes clockwise). */
 .seat { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 14px; border: 1.5px solid transparent; width: 118px; }
 .seat { transition: scale .2s ease-out, border-color .2s, background .2s; }
+/* Whoever's turn it is is outlined in gold, as in the prototype. */
+.seat.current { border-color: var(--gold); background: rgba(239, 189, 74, .1); }
 .seat.out { opacity: .45; }
 .seat .who { display: flex; align-items: center; gap: 6px; max-width: 100%; }
 .seat .avatar { width: 38px; height: 38px; position: relative; }
@@ -179,7 +206,7 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .seat .tbl { display: flex; gap: 3px; }
 .seat .stack { position: relative; width: 34px; height: 56px; }
 .seat .stack > .card { position: absolute; left: 0; }
-.seat .stack > .card.down { top: 6px; }
+.seat .stack > .card.down { left: -2px; top: 5px; }   /* peeks out below-left, like your own table cards */
 .seat .stack > .card.up { top: 0; }
 
 /* Your table cards: 3 face-up over 3 face-down */
@@ -201,17 +228,32 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .hand .card.sel { transform: translateY(-14px); }
 .card.lifting { transition: none; z-index: 5; }
 .hand-empty { height: 178px; flex: none; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+.hand-empty.take-up { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 24px; text-align: center; }
+.take-up .btn-ghost:disabled { opacity: .45; cursor: default; }
 
 /* Sits below the Leave button. Two classes so it wins over .leave-btn's own top, which comes later in the file. */
 .leave-btn.settings-btn { top: calc(env(safe-area-inset-top, 0px) + 62px); }
 /* Once 3 cards are face up, Ready pulses to show it's the next thing to tap. */
 .ready:not(:disabled) { animation: ready-pulse 1.1s ease-in-out infinite; }
+/* On your turn the banner turns gold and pulses like the Ready button, so it's hard to miss. */
+.banner.my-turn { background: var(--gold); color: var(--ink); font-weight: 600; animation: ready-pulse 1.1s ease-in-out infinite; }
 @keyframes ready-pulse {
     0%, 100% { scale: 1; box-shadow: 0 6px 16px rgba(0, 0, 0, .3), 0 0 0 0 rgba(239, 189, 74, .7); }
     50% { scale: 1.08; box-shadow: 0 6px 16px rgba(0, 0, 0, .3), 0 0 0 10px rgba(239, 189, 74, 0); }
 }
 .settings-modal { width: min(360px, 100%); min-height: 220px; text-align: left; }
-.foot { display: flex; justify-content: center; align-items: center; min-height: 30px; padding: 4px 14px 10px; }
+.foot { display: flex; justify-content: center; align-items: center; min-height: 58px; padding: 4px 14px 10px; }   /* keeps its height on the bots' turns too, so the hand doesn't jump */
+/* The controls hint: a gold bar with a close button at the far right. Closing it turns hints off; Settings turns them back on. */
+.hint { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 13px; line-height: 1.3; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
+.hint > span { flex: 1; }
+.hint-close { flex: none; width: 32px; height: 32px; border-radius: 8px; color: var(--ink); font-size: 15px; display: grid; place-items: center; }
+.hint-close:active { background: rgba(0, 0, 0, .12); }
+/* On/off switch, used in Settings. */
+.switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--gold); border-color: var(--gold); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--ink); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .table { position: relative; }
 .leave-btn { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 10px; z-index: 10; width: 42px; height: 42px; padding: 0; border-radius: 50%; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); display: grid; place-items: center; color: var(--card); }
 
@@ -231,4 +273,5 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
     .mine[data-mode="down"] .card.down { animation: none; }
     .hand .card, .pile { transition: none; }
     .ready:not(:disabled) { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
+    .banner.my-turn { animation: none; }
 }

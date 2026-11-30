@@ -33,13 +33,21 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
 
     // ---------- starting, resuming, leaving ----------
 
-    /// <summary>Deals a new game against <paramref name="botCount"/> new bots. Counts towards the free games.</summary>
-    public void Deal(int botCount)
+    /// <summary>
+    /// A new bot with a random name and look. The name is never the player's or one in <paramref name="taken"/>.
+    /// </summary>
+    public Seat NewBot(IEnumerable<string> taken)
     {
-        var names = BotNames.Where(n => !string.Equals(n, profile.Name, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(_ => _rng.Next()).Take(botCount);
-        Seats = [new Seat(profile.Name ?? "You", profile.Look, false),
-                 .. names.Select(n => new Seat(n, AvatarLook.Random(_rng), true))];
+        var used = taken.Append(profile.Name ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var free = BotNames.Where(n => !used.Contains(n)).ToArray();
+        var name = free.Length > 0 ? free[_rng.Next(free.Length)] : BotNames[_rng.Next(BotNames.Length)];
+        return new Seat(name, AvatarLook.Random(_rng), true);
+    }
+
+    /// <summary>Deals a new game against the bots chosen on the New Game screen (1–4). Counts towards the free games.</summary>
+    public void Deal(IReadOnlyList<Seat> bots)
+    {
+        Seats = [new Seat(profile.Name ?? "You", profile.Look, false), .. bots.Take(Rules.MaxPlayers - 1)];
         StartGame(dealer: _rng.Next(Seats.Count));
     }
 
@@ -47,9 +55,8 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
     public void Rematch()
     {
         var dealer = State?.Loser ?? 0;
-        // Bots get a fresh random avatar each game.
-        Seats = [Seats[0] with { Name = profile.Name ?? "You", Look = profile.Look },
-                 .. Seats.Skip(1).Select(s => s with { Look = AvatarLook.Random(_rng) })];
+        // The bots keep the names and looks chosen for them; the player's own may have changed.
+        Seats = [Seats[0] with { Name = profile.Name ?? "You", Look = profile.Look }, .. Seats.Skip(1)];
         StartGame(dealer);
     }
 
@@ -58,24 +65,47 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         _generation++;
         unlock.RecordGameDealt();
         Thinking = null;
-        var state = Rules.NewGame(Seats.Count, dealer, _rng);
-
-        // Bots choose their face-up cards straight away; the player chooses at their own pace.
-        for (var seat = 1; seat < Seats.Count; seat++)
-            while (_bot.ChooseMove(state, seat) is { } move)
-                state = Rules.Apply(state, seat, move).State;
-
-        State = state;
+        State = Rules.NewGame(Seats.Count, dealer, _rng);
         Banner = ChoosingBanner();
         Save();
         Changed?.Invoke();
+        PlaceBotCards();
+    }
+
+    /// <summary>
+    /// The bots put their face-up cards down where the player can watch: one card at a time, a random bot each time,
+    /// with a short pause between cards. The player chooses alongside at their own pace. Each bot is ready once its
+    /// third card is down; play starts when everyone is.
+    /// </summary>
+    private async void PlaceBotCards()
+    {
+        var generation = _generation;
+        while (true)
+        {
+            await Task.Delay(450 + _rng.Next(350));
+            if (generation != _generation || State is not { Phase: Phase.ChoosingFaceUp } state) return;
+
+            var waiting = Enumerable.Range(1, Seats.Count - 1).Where(s => !state.Players[s].IsReady).ToList();
+            if (waiting.Count == 0) return;
+
+            var seat = waiting[_rng.Next(waiting.Count)];
+            if (_bot.ChooseMove(state, seat) is not { } move) continue;
+            var result = Rules.Apply(state, seat, move);
+            // The third card down: the bot is ready straight away, without a pause of its own.
+            if (result.Ok && _bot.ChooseMove(result.State, seat) is Ready ready)
+                result = Rules.Apply(result.State, seat, ready) is { Ok: true } readied
+                    ? readied with { Events = [.. result.Events, .. readied.Events] }
+                    : result;
+            if (result.Ok) Commit(result, seat);
+        }
     }
 
 #if DEBUG
     /// <summary>
     /// Debug builds only: drops you into the position where "pick up, then play" loops forever. You have no hand and
-    /// face-up 4, 5, 6; the bot has three aces and face-up 3, 4, 5. It plays the aces, you can't beat them, so you
-    /// pick them up and must play them back, and the bot does the same. Doesn't count towards the free games.
+    /// face-up 4, 4, 6; the bot has three aces and face-up 3, 4, 5. It plays the aces and you can't beat them.
+    /// Picking them up means playing them straight back; taking one or both 4s into your hand breaks the loop.
+    /// Doesn't count towards the free games.
     /// </summary>
     public void StartPickUpLoopPractice()
     {
@@ -89,7 +119,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         State = new GameState(
             Ruleset.Classic, Phase.Playing,
             [
-                Player([], [C(Rank.Four, Suit.Diamonds), C(Rank.Five, Suit.Diamonds), C(Rank.Six, Suit.Diamonds)],
+                Player([], [C(Rank.Four, Suit.Diamonds), C(Rank.Four, Suit.Hearts), C(Rank.Six, Suit.Diamonds)],
                        [C(Rank.Jack, Suit.Clubs), C(Rank.Queen, Suit.Clubs), C(Rank.King, Suit.Clubs)]),
                 Player([C(Rank.Ace, Suit.Clubs), C(Rank.Ace, Suit.Spades), C(Rank.Ace, Suit.Hearts)],
                        [C(Rank.Three, Suit.Spades), C(Rank.Four, Suit.Spades), C(Rank.Five, Suit.Spades)],
@@ -113,18 +143,20 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         try
         {
             if (!File.Exists(SavePath)) return false;
-            var saved = JsonSerializer.Deserialize<SavedGame>(File.ReadAllText(SavePath));
+            var saved = JsonSerializer.Deserialize(File.ReadAllText(SavePath), SaveJson.Default.SavedGame);
             if (saved is null || saved.State.Phase == Phase.Over) { DeleteSave(); return false; }
             _generation++;
             State = saved.State;
             Seats = saved.Seats;
             Banner = State.Phase == Phase.ChoosingFaceUp ? ChoosingBanner() : TurnBanner(null);
             Changed?.Invoke();
+            if (State.Phase == Phase.ChoosingFaceUp) PlaceBotCards();   // bots still putting cards down carry on
             RunBots();
             return true;
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            Console.WriteLine($"OhSheet: the saved game couldn't be resumed: {e}");
             DeleteSave();   // an unreadable save is dropped, not retried on every launch
             return false;
         }
@@ -192,8 +224,10 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
     {
         var placed = State!.Players[0].FaceUpPlaced;
         if (State.Players[0].IsReady) return "Waiting for the others…";
+        // Kept short so it fits in two lines between the side seats; the Ready button shows the count.
         return placed == 3 ? "Tap Ready to start"
-            : $"Tap {3 - placed} more card{(3 - placed == 1 ? "" : "s")} to put face up ({placed} of 3)";
+            : placed == 0 ? "Choose 3 cards to put face up"
+            : $"Choose {3 - placed} more to put face up";
     }
 
     private string TurnBanner(string? happened)
@@ -204,7 +238,8 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         if (s.Current == 0)
         {
             var top = s.PlayPile.Count > 0 ? s.PlayPile[^1] : (Card?)null;
-            turn = s.OpeningRank is { } open ? $"You start: play your {Card.RankLabel(open)}"
+            turn = s.MustPickUp ? "Double-tap the pile to pick it up"
+                : s.OpeningRank is { } open ? $"You start: play your {Card.RankLabel(open)}"
                 : top?.Rank == Rank.Eight && s.EffectiveTop is { } beneath ? $"Your turn: play on the {Card.RankLabel(beneath.Rank)} beneath"
                 : s.Players[0].Source == Source.FaceDown ? "Your turn: flip a face-down card"
                 : s.PlayPile.IsEmpty ? "Your turn: play any card"
@@ -228,9 +263,10 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
                 PlayStarted p => p.Starter == 0 ? null : $"{Who(p.Starter)} starts",
                 PileBurned => actor == 0 ? "Burnt!" : $"{Who(actor)} burnt the pile",
                 PlayerSkipped p => p.Player == 0 ? $"{Who(actor)} played a 7: you miss a go" : $"{Who(actor)} played a 7: {Who(p.Player)} misses a go",
-                BlindCardFlipped { Played: false } b => $"{Who(b.Player)} flipped a {b.Card} and picked up the pile",
+                BlindCardFlipped { Played: false } b => $"{Who(b.Player)} flipped a {b.Card}: it can't go",
                 PilePickedUp p when line is null => $"{Who(p.Player)} picked up {p.Count} card{(p.Count == 1 ? "" : "s")}",
-                PlayerWentOut p => p.Player == 0 ? "You're out!" : $"{Who(p.Player)} is out",
+                FaceUpTaken t => $"{Who(t.Player)} took {(t.Cards.Length == 1 ? "a " + Card.RankLabel(t.Cards[0].Rank) : t.Cards.Length + " × " + Card.RankLabel(t.Cards[0].Rank))} into {(t.Player == 0 ? "your" : "their")} hand",
+                PlayerWentOut p =>p.Player == 0 ? "You're out!" : $"{Who(p.Player)} is out",
                 _ => line,
             };
         }
@@ -257,14 +293,12 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
 
     // ---------- saving ----------
 
-    private sealed record SavedGame(GameState State, List<Seat> Seats);
-
     private static string SavePath => Path.Combine(FileSystem.AppDataDirectory, "solo-game.json");
 
     private void Save()
     {
-        try { File.WriteAllText(SavePath, JsonSerializer.Serialize(new SavedGame(State!, [.. Seats]))); }
-        catch (IOException) { /* a failed save only loses resume-on-relaunch */ }
+        try { File.WriteAllText(SavePath, JsonSerializer.Serialize(new SavedGame(State!, [.. Seats]), SaveJson.Default.SavedGame)); }
+        catch (Exception e) { Console.WriteLine($"OhSheet: the game couldn't be saved: {e}"); }   // a failed save only loses resume-on-relaunch
     }
 
     private static void DeleteSave()

@@ -33,10 +33,19 @@ public class TableCardTests
     }
 
     [Fact]
-    public void An_illegal_blind_card_is_picked_up_with_the_pile()
+    public void An_illegal_blind_card_lands_on_the_pile_and_must_be_picked_up()
     {
         var g = Playing(["", "3H"], pile: "5H KH", faceUp: ["", "QS"], faceDown: ["4S JH", "JS"]).Do(0, new FlipBlind(0));
 
+        Assert.Equal(C("4S"), g.PlayPile[^1]);       // shown on the pile first
+        Assert.Null(g.Players[0].FaceDown[0]);
+        Assert.Equal(0, g.Current);
+        Assert.True(g.MustPickUp);
+        Assert.Equal([new PickUp(), new Forfeit()], Rules.LegalMoves(g, 0));
+        Assert.Contains("pick it up", g.Refused(0, new FlipBlind(1)));
+
+        g = g.Do(0, new PickUp());
+        Assert.False(g.MustPickUp);
         Assert.Empty(g.PlayPile);
         Assert.Equal(3, g.Players[0].Hand.Count);   // 5H, KH and the 4S
         Assert.Contains(C("4S"), g.Players[0].Hand);
@@ -216,5 +225,62 @@ public class LegalMovesTests
             Assert.True(g.Phase == Phase.Over || stalemate, $"seed {seed}: the game neither finished nor settled into a loop");
             if (g.Phase == Phase.Over) Assert.Equal(g.PlayerCount, g.FinishOrder.Distinct().Count());
         }
+    }
+}
+
+public class TakeFaceUpTests
+{
+    [Fact]
+    public void An_empty_hand_can_take_one_face_up_card_and_the_turn_passes()
+    {
+        var g = Playing(["", "3H"], pile: "AH", faceUp: ["4S 5S 6S", "QS"]).Do(0, new TakeFaceUp(C("4S")));
+
+        Assert.Equal([C("4S")], g.Players[0].Hand);
+        Assert.Equal(new Card?[] { null, C("5S"), C("6S") }, g.Players[0].FaceUp.ToArray());
+        Assert.Equal([C("AH")], g.PlayPile);   // the pile stays put
+        Assert.Equal(1, g.Current);
+    }
+
+    [Fact]
+    public void Face_up_cards_of_one_rank_can_be_taken_together()
+    {
+        var g = Playing(["", "3H"], pile: "AH", faceUp: ["8S 8H 6S", "QS"]).Do(0, new TakeFaceUp(C("8S"), C("8H")));
+
+        Assert.Equal(2, g.Players[0].Hand.Count);
+        Assert.Equal(new Card?[] { null, null, C("6S") }, g.Players[0].FaceUp.ToArray());
+    }
+
+    [Fact]
+    public void Taking_is_refused_with_cards_in_hand_mixed_ranks_or_someone_elses_cards()
+    {
+        Assert.Contains("hand is empty", Playing(["3S", "3H"], faceUp: ["4S", "QS"]).Refused(0, new TakeFaceUp(C("4S"))));
+        Playing(["", "3H"], faceUp: ["4S 5S", "QS"]).Refused(0, new TakeFaceUp(C("4S"), C("5S")));
+        Playing(["", "3H"], faceUp: ["4S", "QS"]).Refused(0, new TakeFaceUp(C("QS")));
+        Playing(["", "3H"], faceUp: ["", "QS"], faceDown: ["4S", "JS"]).Refused(0, new TakeFaceUp(C("4S")));
+    }
+
+    [Fact]
+    public void Taking_is_a_legal_move_only_with_an_empty_hand()
+    {
+        Assert.Contains(Rules.LegalMoves(Playing(["", "3H"], pile: "AH", faceUp: ["4S 4H", "QS"]), 0),
+            m => m is TakeFaceUp t && t.Cards.Length == 2);
+        Assert.DoesNotContain(Rules.LegalMoves(Playing(["3S", "3H"], faceUp: ["4S", "QS"]), 0), m => m is TakeFaceUp);
+    }
+
+    [Fact]
+    public void The_pick_up_loop_ends_when_bots_take_face_up_cards()
+    {
+        // Both players have empty hands and face-up cards that can't beat the aces: before this rule, each picked
+        // up the aces and had to play them straight back, forever.
+        var g = Playing(["", "AC AS AH"], current: 1, faceUp: ["4D 5D 6D", "3S 4S 5S"]);
+        var bot = new Bots.EasyBot(new Random(1));
+
+        for (var move = 0; move < 500 && g.Phase != Phase.Over; move++)
+        {
+            var seat = g.Current;
+            g = g.Do(seat, bot.ChooseMove(g, seat)!);
+        }
+
+        Assert.Equal(Phase.Over, g.Phase);
     }
 }

@@ -82,8 +82,10 @@ public static class Rules
             _ => move switch
             {
                 _ when player != state.Current => Refuse(state, "It isn't your turn."),
+                not PickUp when state.MustPickUp => Refuse(state, "That card can't go: double-tap the pile to pick it up."),
                 Play m => ApplyPlay(state, player, m.Cards),
                 PickUp => ApplyPickUp(state, player),
+                TakeFaceUp m => ApplyTakeFaceUp(state, player, m.Cards),
                 FlipBlind m => ApplyFlipBlind(state, player, m.Slot),
                 _ => Refuse(state, "Face-up cards are already chosen."),
             },
@@ -199,19 +201,19 @@ public static class Rules
             return Resolve(state, player, card.Rank, events);
         }
 
-        // Not legal: the player picks up the pile plus the flipped card, then carries on and must play a card
-        // from their hand onto the now-empty pile, like any other pick-up.
+        // Not legal: the card goes on the pile for everyone to see, and the player's only move is to pick the
+        // pile up (with that card in it). They then carry on and must play a card from their hand onto the
+        // now-empty pile, like any other pick-up.
         events.Add(new BlindCardFlipped(player, card, Played: false));
-        events.Add(new PilePickedUp(player, state.PlayPile.Count + 1));
-        ps = ps with { Hand = ps.Hand.AddRange(state.PlayPile).Add(card) };
-        state = state with { Players = state.Players.SetItem(player, ps), PlayPile = [] };
-        return Accept(state with { Current = player }, events);
+        state = state with { Players = state.Players.SetItem(player, ps), PlayPile = state.PlayPile.Add(card) };
+        return Accept(state with { Current = player, MustPickUp = true }, events);
     }
 
     private static MoveResult ApplyPickUp(GameState state, int player)
     {
         var ps = state.Players[player];
-        if (ps.Source == Source.FaceDown) return Refuse(state, "You can't pick up by choice during blind play: flip a card.");
+        if (ps.Source == Source.FaceDown && !state.MustPickUp)
+            return Refuse(state, "You can't pick up by choice during blind play: flip a card.");
         if (state.PlayPile.IsEmpty) return Refuse(state, "Nothing to pick up.");
 
         // The turn carries on: having picked up, the player must play a card onto the now-empty pile (anything goes,
@@ -219,7 +221,30 @@ public static class Rules
         var events = new List<GameEvent> { new PilePickedUp(player, state.PlayPile.Count) };
         ps = ps with { Hand = ps.Hand.AddRange(state.PlayPile) };
         state = state with { Players = state.Players.SetItem(player, ps), PlayPile = [] };
-        return Accept(state with { Current = player }, events);
+        return Accept(state with { Current = player, MustPickUp = false }, events);
+    }
+
+    private static MoveResult ApplyTakeFaceUp(GameState state, int player, ImmutableArray<Card> cards)
+    {
+        var ps = state.Players[player];
+        if (ps.Source != Source.FaceUp)
+            return Refuse(state, ps.Source == Source.Hand
+                ? "You can only take a face-up card when your hand is empty."
+                : "You have no face-up cards to take.");
+        if (cards.IsDefaultOrEmpty) return Refuse(state, "Choose a face-up card to take.");
+        if (cards.Distinct().Count() != cards.Length) return Refuse(state, "The same card was chosen twice.");
+        if (cards.Any(c => c.Rank != cards[0].Rank)) return Refuse(state, "Cards taken together must be the same rank.");
+        if (!cards.All(c => ps.FaceUp.Contains(c))) return Refuse(state, "That card isn't one of your face-up cards.");
+
+        // Instead of playing or picking up the pile: the cards go into the hand and the turn passes on. The pile
+        // stays where it is.
+        ps = ps with
+        {
+            Hand = ps.Hand.AddRange(cards),
+            FaceUp = ps.FaceUp.Select(c => c is { } x && cards.Contains(x) ? null : c).ToImmutableArray(),
+        };
+        state = state with { Players = state.Players.SetItem(player, ps), OpeningRank = null };
+        return Accept(state with { Current = NextActive(state, player) }, [new FaceUpTaken(player, cards)]);
     }
 
     /// <summary>After cards land on the pile: going out, game over, burns, 7s, and whose turn is next.</summary>
@@ -327,7 +352,11 @@ public static class Rules
         else if (player == state.Current)
         {
             var source = ps.Source;
-            if (source == Source.FaceDown)
+            if (state.MustPickUp)
+            {
+                moves.Add(new PickUp());
+            }
+            else if (source == Source.FaceDown)
             {
                 for (var s = 0; s < ps.FaceDown.Length; s++)
                     if (ps.FaceDown[s] is not null) moves.Add(new FlipBlind(s));
@@ -343,6 +372,12 @@ public static class Rules
                     for (var k = 1; k <= ofRank.Length; k++) moves.Add(new Play(ofRank[..k]));
                 }
                 if (!state.PlayPile.IsEmpty) moves.Add(new PickUp());
+                if (source == Source.FaceUp)
+                    foreach (var group in ps.FaceUp.OfType<Card>().GroupBy(c => c.Rank).OrderBy(g => g.Key))
+                    {
+                        var ofRank = group.ToArray();
+                        for (var k = 1; k <= ofRank.Length; k++) moves.Add(new TakeFaceUp(ofRank[..k]));
+                    }
             }
         }
 
