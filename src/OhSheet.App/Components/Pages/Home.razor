@@ -1,0 +1,64 @@
+﻿@page "/"
+@inject Profile Profile
+@inject SoloGame Game
+@inject NavigationManager Nav
+
+@if (ready)
+{
+    <main class="menu-shell">
+        <div class="menu-card">
+            <div class="brand">
+                <img class="brand-logo" src="images/icon.svg" alt="" />
+                <h1>Oh Sheet<span class="bang">!</span></h1>
+            </div>
+
+            <div class="menu-actions">
+                <button class="btn btn-block" @onclick="StartNew">Start New Single Player Game</button>
+                @if (canResume)
+                {
+                    <button class="btn-ghost btn-block" @onclick="Resume">Resume Current Game</button>
+                }
+                <button class="btn btn-block btn-locked" disabled>
+                    <span aria-hidden="true">🔒</span> Start Private Room
+                </button>
+                <button class="btn btn-block btn-locked" disabled>
+                    <span aria-hidden="true">🔒</span> Start Public Room
+                </button>
+            </div>
+
+            <p class="version">
+                @Version ·
+                <a class="link" href="" @onclick="() => showNotes = true" @onclick:preventDefault>What's new</a> ·
+                <a class="link" href="settings">Settings</a>
+            </p>
+        </div>
+    </main>
+
+    <ReleaseNotesModal Visible="showNotes" OnClose="() => showNotes = false" />
+}
+
+@code {
+    private bool ready;
+    private bool showNotes;
+
+    // The display version (1.0). Windows reports a four-part version (1.0.0.0), so only major.minor is shown.
+    private static string Version => $"v{AppInfo.Current.Version.Major}.{AppInfo.Current.Version.Minor}";
+
+    private bool canResume;
+
+    // A solo game left mid-way (the app was closed or killed) is offered back with Resume Current Game.
+    protected override void OnInitialized()
+    {
+        canResume = Game.InProgress || Game.HasSavedGame;
+        ready = true;
+    }
+
+    private void Resume()
+    {
+        if (Game.TryResume()) Nav.NavigateTo("table");
+        else canResume = false;   // the save couldn't be read, so there's nothing to resume
+    }
+
+    // First time through, the player makes their profile before setting up the game.
+    private void StartNew() => Nav.NavigateTo(Profile.Exists ? "new" : "profile?next=new");
+}

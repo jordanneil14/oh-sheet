@@ -1,0 +1,47 @@
+@if (Visible)
+{
+    <div class="overlay" @onclick="Close">
+        <div class="panel release-notes" role="dialog" aria-modal="true" aria-labelledby="notesTitle" @onclick:stopPropagation>
+            <div class="release-notes-head">
+                <h2 id="notesTitle">What's new</h2>
+                <button class="release-notes-close" aria-label="Close" @onclick="Close">✕</button>
+            </div>
+
+            <div class="release-notes-body">
+                @for (var i = 0; i < ReleaseNotes.All.Length; i++)
+                {
+                    var note = ReleaseNotes.All[i];
+                    // The latest release is open; older ones start collapsed.
+                    <details class="release" open="@(i == 0)">
+                        <summary>
+                            <span class="release-version">v@(note.Version)</span>
+                            <span class="muted"> · @note.Date.ToString("d MMM yyyy")</span>
+                        </summary>
+                        @Section("New", note.New)
+                        @Section("Changes", note.Changes)
+                        @Section("Fixes", note.Fixes)
+                    </details>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Task Close() => OnClose.InvokeAsync();
+
+    private static RenderFragment Section(string heading, string[] items) => __builder =>
+    {
+        if (items.Length == 0) return;
+        <h3 class="release-heading">@heading</h3>
+        <ul class="release-list">
+            @foreach (var item in items)
+            {
+                <li>@item</li>
+            }
+        </ul>
+    };
+}

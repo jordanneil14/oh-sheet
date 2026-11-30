@@ -1,0 +1,51 @@
+using System.Collections.Immutable;
+
+namespace OhSheet.Engine;
+
+/// <summary>Something a player asks to do. <see cref="Rules.Apply"/> checks it and applies it.</summary>
+public abstract record Move;
+
+/// <summary>While choosing: put a hand card face up on the next empty face-down card.</summary>
+public sealed record PlaceFaceUp(Card Card) : Move;
+
+/// <summary>While choosing: take a placed face-up card back into the hand.</summary>
+public sealed record TakeBack(Card Card) : Move;
+
+/// <summary>While choosing: confirm exactly 3 face-up cards.</summary>
+public sealed record Ready : Move;
+
+/// <summary>Play one card, or several of the same rank, from the hand or (once the hand is gone) from the face-up cards.</summary>
+public sealed record Play(ImmutableArray<Card> Cards) : Move
+{
+    public Play(params Card[] cards) : this(cards.ToImmutableArray()) { }
+}
+
+/// <summary>Pick up the whole play pile; the turn ends.</summary>
+public sealed record PickUp : Move;
+
+/// <summary>Turn over one face-down card (slot 0–2). It plays if legal; otherwise the pile and that card are picked up.</summary>
+public sealed record FlipBlind(int Slot) : Move;
+
+/// <summary>Give up. Allowed at any point, on your turn or not; the game ends and you are the loser.</summary>
+public sealed record Forfeit : Move;
+
+/// <summary>What happened as a result of a move, in order, for the UI to animate and announce.</summary>
+public abstract record GameEvent;
+
+public sealed record PlayStarted(int Starter, Rank? OpeningRank) : GameEvent;
+public sealed record CardsPlayed(int Player, ImmutableArray<Card> Cards, Source From) : GameEvent;
+public sealed record CardsDrawn(int Player, int Count) : GameEvent;
+public sealed record PileBurned(int Player, int Count) : GameEvent;
+public sealed record PlayerSkipped(int Player) : GameEvent;
+public sealed record PilePickedUp(int Player, int Count) : GameEvent;
+public sealed record BlindCardFlipped(int Player, Card Card, bool Played) : GameEvent;
+/// <summary>Position is 1-based: 1 means first out.</summary>
+public sealed record PlayerWentOut(int Player, int Position) : GameEvent;
+public sealed record PlayerForfeited(int Player) : GameEvent;
+public sealed record GameOver(int Loser) : GameEvent;
+
+/// <summary>The result of <see cref="Rules.Apply"/>. On a refused move, <see cref="State"/> is unchanged and <see cref="Error"/> says why.</summary>
+public sealed record MoveResult(GameState State, ImmutableArray<GameEvent> Events, string? Error)
+{
+    public bool Ok => Error is null;
+}

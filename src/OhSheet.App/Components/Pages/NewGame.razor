@@ -1,0 +1,81 @@
+@page "/new"
+@inject Profile Profile
+@inject Unlock Unlock
+@inject SoloGame Game
+@inject NavigationManager Nav
+
+<main class="menu-shell">
+    <div class="menu-card">
+        <h2 class="menu-title">New single player game</h2>
+
+        <button class="me" @onclick='() => Nav.NavigateTo("profile?next=new")'>
+            <span class="avatar has-svg"><Avatar Look="@Profile.Look" Size="44" Title="Your avatar" /></span>
+            <span class="name">@Profile.Name</span>
+            <span class="edit">Edit</span>
+        </button>
+
+        <div class="picker" role="group" aria-label="Number of bots">
+            <span>Bots</span>
+            @for (var n = 1; n <= 4; n++)
+            {
+                var count = n;
+                <button aria-pressed="@(count == bots ? "true" : "false")" @onclick="() => PickBots(count)">@count</button>
+            }
+        </div>
+
+        <div class="menu-actions">
+            <button class="btn btn-primary btn-block" @onclick="Deal">Deal</button>
+            <button class="btn-ghost btn-block" @onclick='() => Nav.NavigateTo("")'>Back</button>
+            @if (IsDebug)
+            {
+                @* Debug builds only: try the position where "pick up, then play" loops forever. *@
+                <button class="btn-ghost btn-block" @onclick="PracticeLoop">Practice: the pick-up loop (debug)</button>
+            }
+        </div>
+
+        @if (!Unlock.IsUnlocked)
+        {
+            <p class="version">
+                @(Unlock.FreeGamesLeft == 1 ? "1 free game left" : $"{Unlock.FreeGamesLeft} free games left") ·
+                <a class="link" href="unlock">Unlock for £0.99</a>
+            </p>
+        }
+    </div>
+</main>
+
+@code {
+    private const string BotsKey = "home.bots";
+    private int bots;
+
+    protected override void OnInitialized()
+    {
+        if (!Profile.Exists) { Nav.NavigateTo("profile?next=new"); return; }
+        bots = Preferences.Default.Get(BotsKey, 3);
+    }
+
+    private void PickBots(int n)
+    {
+        bots = n;
+        Preferences.Default.Set(BotsKey, n);
+    }
+
+#if DEBUG
+    private const bool IsDebug = true;
+
+    private void PracticeLoop()
+    {
+        Game.StartPickUpLoopPractice();
+        Nav.NavigateTo("table");
+    }
+#else
+    private const bool IsDebug = false;
+    private void PracticeLoop() { }
+#endif
+
+    private void Deal()
+    {
+        if (!Unlock.CanStartGame) { Nav.NavigateTo("unlock"); return; }
+        Game.Deal(bots);
+        Nav.NavigateTo("table");
+    }
+}

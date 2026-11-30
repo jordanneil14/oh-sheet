@@ -1,0 +1,418 @@
+@page "/table"
+@implements IDisposable
+@inject SoloGame Game
+@inject Unlock Unlock
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+@if (S is not null)
+{
+    var me = S.Players[0];
+    var myTurn = S.Phase == Phase.Playing && S.Current == 0;
+    var spots = Spots[S.PlayerCount - 1];
+    var pile = PileView();
+
+    <main class="table">
+        <div class="tablearea @(HasSides(spots) ? "has-sides" : "")">
+
+            @for (var seat = 1; seat < S.PlayerCount; seat++)
+            {
+                var p = S.Players[seat];
+                var info = Game.Seats[seat];
+                var spot = spots[seat - 1];
+                var position = S.FinishOrder.IndexOf(seat);
+                <div class="seat @(S.Current == seat && S.Phase == Phase.Playing ? "current" : "") @(S.IsOut(seat) ? "out" : "")" style="@SpotStyle(spot)">
+                    <div class="who">
+                        <span class="avatar has-svg"><Avatar Look="@info.Look" Size="38" Title="@info.Name" /><span class="badge">BOT</span></span>
+                        <span class="name">@info.Name</span>
+                    </div>
+                    <span class="count @(Game.Thinking == seat ? "thinking" : "")">@SeatStatus(seat)</span>
+                    <div class="tbl">
+                        @for (var i = 0; i < 3; i++)
+                        {
+                            var up = p.FaceUp[i];
+                            var down = p.FaceDown[i];
+                            <div class="stack">
+                                @if (down is not null) { <div class="card mini down"><div class="back"></div></div> }
+                                @if (up.HasValue) { <div class="@("card mini up" + CardFace.Classes(up.Value))"><CardFace Value="@(up.Value)" /></div> }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <section class="centre">
+                <div class="piles">
+                    <div class="slot">
+                        <div class="deck @(S.DrawPile.IsEmpty ? "empty" : "")" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div>
+                        <div class="cap">Draw @S.DrawPile.Count</div>
+                    </div>
+                    <div class="slot pile-slot" role="button" tabindex="0" aria-label="Pile. Double-tap to pick it up" @onclick="PileTapped">
+                        <div class="pile @(S.PlayPile.IsEmpty ? "empty" : "")" style="@pile.Style" aria-label="@pile.Label">
+                            @foreach (var pc in pile.Cards)
+                            {
+                                <div class="@("pcard" + CardFace.Classes(pc.Card) + (pc.Ghost ? " see-through" : ""))" style="@pc.Style"><CardFace Value="@(pc.Card)" /></div>
+                            }
+                            @if (pile.Chip is not null) { <div class="run-chip">@pile.Chip</div> }
+                        </div>
+                        <div class="cap">Pile @S.PlayPile.Count</div>
+                    </div>
+                    <div class="slot">
+                        <div class="burn" aria-hidden="true">@S.BurnPile.Count</div>
+                        <div class="cap">Burnt</div>
+                    </div>
+                </div>
+
+                <div class="banner @(Game.Toast is not null ? "toast" : "")" role="status">@(Game.Toast ?? Game.Banner)</div>
+
+                @if (S.Phase == Phase.ChoosingFaceUp && !me.IsReady)
+                {
+                    <button class="ready" disabled="@(me.FaceUpPlaced != 3)" @onclick="ReadyClicked">@ReadyLabel(me)</button>
+                }
+            </section>
+        </div>
+
+        <section class="mine" @ref="mineEl" aria-label="Your table cards" data-mode="@(myTurn && me.Source == Source.FaceDown ? "down" : "")">
+            @for (var i = 0; i < 3; i++)
+            {
+                var up = me.FaceUp[i];
+                var down = me.FaceDown[i];
+                var downKey = "down-" + i;
+                var downLabel = "Face-down card " + (i + 1);
+                <div class="stack">
+                    @if (down is not null)
+                    {
+                        <div class="card small down" data-card="@downKey" role="button" aria-label="@downLabel"><div class="back"></div></div>
+                    }
+                    @if (up.HasValue)
+                    {
+                        var u = up.Value;
+                        var dim = myTurn && me.Source == Source.FaceUp && !Legal(u);
+                        <div class="@("card small up" + CardFace.Classes(u) + (dim ? " dim" : "") + (selected.Contains(u) ? " sel" : ""))" data-card="@CardFace.Key(u)"><CardFace Value="@(u)" /></div>
+                    }
+                    @if (down is null && up is null) { <div class="slot-empty"></div> }
+                </div>
+            }
+        </section>
+
+        @if (me.Hand.IsEmpty)
+        {
+            <div class="hand-empty">@OutLabel()</div>
+        }
+        else
+        {
+            <section class="hand" @ref="handEl" aria-label="Your hand">
+                @foreach (var c in SortedHand(me))
+                {
+                    var dim = myTurn && !Legal(c);
+                    <div class="@("card" + CardFace.Classes(c) + (dim ? " dim" : "") + (selected.Contains(c) ? " sel" : ""))" data-card="@CardFace.Key(c)" aria-label="@c"><CardFace Value="@(c)" /></div>
+                }
+            </section>
+        }
+
+        <footer class="foot">
+            <span class="cap">@(myTurn ? Hint : "")</span>
+        </footer>
+
+        @if (S.Phase != Phase.Over)
+        {
+            <button class="leave-btn" aria-label="Leave the game" title="Leave the game" @onclick="AskLeave"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M15 8l4 4-4 4" /><path d="M19 12H9" /></svg></button>
+            <button class="leave-btn settings-btn" aria-label="Settings" title="Settings" @onclick="() => showSettings = true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg></button>
+        }
+
+        @if (showSettings)
+        {
+            <div class="overlay" @onclick="() => showSettings = false">
+                <div class="panel settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" @onclick:stopPropagation>
+                    <div class="release-notes-head">
+                        <h2 id="settingsTitle">Settings</h2>
+                        <button class="release-notes-close" aria-label="Close" @onclick="() => showSettings = false">✕</button>
+                    </div>
+                    @* Settings go here. *@
+                </div>
+            </div>
+        }
+        @if (askLeave && S.Phase != Phase.Over)
+        {
+            <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="leaveTitle" @onclick="KeepPlaying">
+                <div class="panel" @onclick:stopPropagation>
+                    <h2 id="leaveTitle">Leave the game?</h2>
+                    <p class="muted" style="margin:0">Leaving forfeits the game, so you'll be the loser.</p>
+                    <button class="btn" @onclick="LeaveGame">Leave</button>
+                    <button class="btn-ghost" @onclick="KeepPlaying">Keep playing</button>
+                </div>
+            </div>
+        }
+
+        @if (S.Phase == Phase.Over)
+        {
+            <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+                <div class="panel">
+                    <h2 id="resultTitle">@ResultTitle()</h2>
+                    <ol>
+                        @for (var i = 0; i < S.FinishOrder.Count; i++)
+                        {
+                            var place = i;
+                            <li class="@(place == S.FinishOrder.Count - 1 ? "loser" : "")">
+                                <span>@Ord(place)</span>
+                                <span>@ResultName(place)</span>
+                            </li>
+                        }
+                    </ol>
+                    <button class="btn" @onclick="Rematch">Rematch</button>
+                    <button class="btn-ghost" @onclick="Leave">Leave</button>
+                </div>
+            </div>
+        }
+    </main>
+}
+
+@code {
+    private GameState? S => Game.State;
+    private readonly HashSet<Card> selected = [];
+    private ElementReference handEl, mineEl;
+    private DotNetObjectReference<TablePage>? self;
+    private bool askLeave;
+    private bool showSettings;
+    private DateTime lastPileTap;
+
+    protected override void OnInitialized()
+    {
+        if (Game.State is null && !Game.TryResume()) { Nav.NavigateTo(""); return; }
+        Game.Changed += OnGameChanged;
+    }
+
+    private void OnGameChanged() => InvokeAsync(() =>
+    {
+        // Drop selections for cards that are no longer where they were.
+        var me = S?.Players[0];
+        if (me is not null) selected.RemoveWhere(c => !me.Hand.Contains(c) && !me.FaceUp.Contains(c));
+        StateHasChanged();
+    });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (S is null) return;
+        self ??= DotNetObjectReference.Create(this);
+        if (handEl.Context is not null) await JS.InvokeVoidAsync("ohSheet.attach", handEl, self, "hand", 110);
+        if (mineEl.Context is not null) await JS.InvokeVoidAsync("ohSheet.attach", mineEl, self, "table", 45);
+    }
+
+    // ---------- gestures ----------
+
+    [JSInvokable]
+    public void OnTap(string zone, string key)
+    {
+        if (S is null) return;
+        if (key.StartsWith("down-"))
+        {
+            Game.Try(new FlipBlind(int.Parse(key[5..])));
+            return;
+        }
+        var card = CardFace.FromKey(key);
+
+        if (S.Phase == Phase.ChoosingFaceUp)
+        {
+            Game.Try(zone == "hand" ? new PlaceFaceUp(card) : new TakeBack(card));
+            return;
+        }
+
+        // Tap to select (same rank only); tapping a different rank starts a new selection.
+        if (!selected.Remove(card))
+        {
+            if (selected.Any(c => c.Rank != card.Rank)) selected.Clear();
+            selected.Add(card);
+        }
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnPull(string zone, string key)
+    {
+        if (S is null || key.StartsWith("down-")) return;
+        var card = CardFace.FromKey(key);
+
+        if (S.Phase == Phase.ChoosingFaceUp)
+        {
+            if (zone == "hand") Game.Try(new PlaceFaceUp(card));
+            return;
+        }
+
+        // Pulling a selected card plays the whole selection; pulling an unselected card plays just that card.
+        Card[] cards = selected.Contains(card) ? [.. selected] : [card];
+        if (Game.Try(new Play(cards))) selected.Clear();
+    }
+
+    private void PileTapped()
+    {
+        // Two taps within 320 ms pick the pile up; a single tap does nothing.
+        var now = DateTime.UtcNow;
+        if ((now - lastPileTap).TotalMilliseconds < 320)
+        {
+            lastPileTap = default;
+            if (Game.Try(new PickUp())) selected.Clear();
+        }
+        else lastPileTap = now;
+    }
+
+    /// <summary>Leaving mid-game forfeits it (you're the loser), then goes back to the start screen.</summary>
+    private void LeaveGame()
+    {
+        askLeave = false;
+        Game.Try(new Forfeit());
+        Game.Leave();
+        Nav.NavigateTo("");
+    }
+
+    private void Rematch()
+    {
+        if (!Unlock.CanStartGame) { Game.Leave(); Nav.NavigateTo("unlock"); return; }
+        selected.Clear();
+        Game.Rematch();
+    }
+
+    private void Leave()
+    {
+        Game.Leave();
+        Nav.NavigateTo("");
+    }
+
+
+    private void ReadyClicked() => Game.Try(new Ready());
+    private void AskLeave() => askLeave = true;
+    private void KeepPlaying() => askLeave = false;
+
+    // ---------- text ----------
+
+    private const string Hint = "Pull a card up to play · double-tap the pile to pick up";
+
+    private static string ReadyLabel(PlayerState me) =>
+        me.FaceUpPlaced == 3 ? "Ready" : $"Ready ({me.FaceUpPlaced} of 3)";
+
+    private string SeatStatus(int seat)
+    {
+        var p = S!.Players[seat];
+        if (S.IsOut(seat)) return "Out · " + Ord(S.FinishOrder.IndexOf(seat));
+        if (Game.Thinking == seat) return "Thinking…";
+        if (S.Phase == Phase.ChoosingFaceUp && !p.IsReady) return "Choosing…";
+        return p.Hand.Count + " in hand";
+    }
+
+    private string OutLabel() => S!.IsOut(0) ? "You're out · " + Ord(S.FinishOrder.IndexOf(0)) : "";
+
+    private string ResultTitle()
+    {
+        var loser = S!.Loser ?? 0;
+        if (S.ForfeitedBy == 0) return "You forfeited. Oh Sheet! You're the loser";
+        if (loser == 0) return "Oh Sheet! You're the loser";
+        return "Oh Sheet! " + Game.Seats[loser].Name + "'s the loser";
+    }
+
+    private string ResultName(int place)
+    {
+        var seat = S!.FinishOrder[place];
+        var name = seat == 0 ? "You" : Game.Seats[seat].Name;
+        if (place < S.FinishOrder.Count - 1) return name;
+        return name + (S.ForfeitedBy is not null ? " · Forfeited" : " · Loser");
+    }
+
+    // ---------- drawing helpers ----------
+
+    private bool Legal(Card c) =>
+        S!.CanPlayOnPile(c.Rank) && (S.OpeningRank is null || S.OpeningRank == c.Rank);
+
+    private static IEnumerable<Card> SortedHand(PlayerState p) => p.Hand.OrderBy(c => c.Rank).ThenBy(c => c.Suit);
+
+    private static readonly string[] Ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
+    private static string Ord(int i) => i >= 0 && i < Ordinals.Length ? Ordinals[i] : "";
+
+    /// <summary>Where a bot sits: Side is "l", "r" (at this % down) or "t" (at this % across).</summary>
+    private sealed record Spot(string Side, int At);
+
+    // Where each bot sits, in turn order (clockwise from your left).
+    private static readonly Spot[][] Spots =
+    [
+        [],
+        [new("t", 50)],
+        [new("t", 29), new("t", 71)],
+        [new("l", 28), new("t", 50), new("r", 28)],
+        [new("l", 80), new("t", 29), new("t", 71), new("r", 80)],
+    ];
+
+    private static bool HasSides(Spot[] spots) => spots.Any(s => s.Side != "t" && s.At > 50);
+
+    private static string SpotStyle(Spot s) => s.Side == "t"
+        ? $"left:{s.At}%;top:20px;transform:translateX(-50%)"
+        : (s.Side == "l" ? "left" : "right") + $":26px;top:{s.At}%;transform:translateY(-50%)";
+
+    private sealed record PileCard(Card Card, string Style, bool Ghost);
+    private sealed record PileDrawing(List<PileCard> Cards, string? Chip, string Style, string Label);
+
+    /// <summary>
+    /// The top of the pile as drawn: the top 3 cards fanned; 8s see-through and nudged aside so the card they hide
+    /// stays readable; a run of matching cards fanned wide with a count chip, so you can see one more burns it.
+    /// </summary>
+    private PileDrawing PileView()
+    {
+        var pile = S!.PlayPile;
+        var cards = new List<PileCard>();
+        if (pile.IsEmpty) return new(cards, null, "", "Pile empty");
+
+        var top = pile[^1];
+        var run = 0;
+        for (var i = pile.Count - 1; i >= 0 && pile[i].Rank == top.Rank; i--) run++;
+        var chip = run >= 2 ? run + "×" + Card.RankLabel(top.Rank) : null;
+        var label = run >= 2 ? $"{run} {Card.RankLabel(top.Rank)}s on top of the pile" : $"{top} on top of the pile";
+
+        if (run >= 2 && top.Rank != Rank.Eight)
+        {
+            const int step = 20;
+            var below = pile.Count > run ? 1 : 0;
+            var half = (run - 1) * step / 2;
+            var view = pile.Skip(pile.Count - run - below).ToList();
+            for (var k = 0; k < view.Count; k++)
+            {
+                var j = k - below;
+                var x = j < 0 ? -half - 9 : -half + j * step;
+                var tilt = j < 0 ? Tilt(view[k]) : 0;
+                cards.Add(new(view[k], $"transform:translate({x}px,0) rotate({tilt}deg)", false));
+            }
+            return new(cards, chip, $"margin-left:{half + below * 9}px;margin-right:{half}px", label);
+        }
+
+        var ei = -1;
+        for (var i = pile.Count - 1; i >= 0; i--) if (pile[i].Rank != Rank.Eight) { ei = i; break; }
+        var start = Math.Max(0, pile.Count - 3);
+        if (ei >= 0 && ei < start) start = Math.Max(0, ei - 1);
+        var shown = pile.Skip(start).ToList();
+        bool IsGhost(int k) => ei >= 0 && start + k > ei;
+        var solid = Enumerable.Range(0, shown.Count).Count(k => !IsGhost(k));
+        int si = 0, gi = 0;
+        for (var k = 0; k < shown.Count; k++)
+        {
+            var ghost = IsGhost(k);
+            string style;
+            if (ghost)
+            {
+                style = $"transform:translate({20 + gi * 8}px,{-10 - gi * 4}px) rotate({10 + gi * 4}deg)";
+                gi++;
+            }
+            else
+            {
+                style = $"transform:translate({(si - solid + 1) * 9}px,0) rotate({Tilt(shown[k])}deg)";
+                si++;
+            }
+            cards.Add(new(shown[k], style, ghost));
+        }
+        return new(cards, chip, "", label);
+    }
+
+    /// <summary>A small, steady tilt per card so the pile looks dropped, not stacked.</summary>
+    private static int Tilt(Card c) => ((int)c.Rank * 7 + (int)c.Suit * 13) % 9 - 4;
+
+    public void Dispose()
+    {
+        Game.Changed -= OnGameChanged;
+        self?.Dispose();
+    }
+}

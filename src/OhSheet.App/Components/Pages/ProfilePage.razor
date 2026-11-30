@@ -1,0 +1,58 @@
+@page "/profile"
+@inject Profile Profile
+@inject NavigationManager Nav
+
+<main class="screen profile">
+    <h1>@(Profile.Exists ? "Your profile" : "Create your player")</h1>
+
+    <div class="avatar-preview">
+        <button class="avatar-button" aria-label="Edit avatar" @onclick="() => editing = true">
+            <Avatar Look="@look" Size="120" Title="Your avatar" />
+        </button>
+        <button class="btn-ghost" @onclick="() => editing = true">Edit avatar</button>
+    </div>
+
+    <label for="name">Your name</label>
+    <input id="name" class="name-input" @bind="name" @bind:event="oninput" maxlength="16" autocomplete="off" placeholder="Use a nickname, not your real name" />
+    <p class="error">@error</p>
+
+    <div style="flex:1"></div>
+    <button class="btn" @onclick="Save">@(Profile.Exists ? "Save" : "Next")</button>
+    <button class="btn-ghost" @onclick="Cancel">@(Profile.Exists ? "Cancel" : "Back")</button>
+    <p class="muted" style="font-size:13px;margin:0">Your name and avatar stay on this phone. Other players only see them during a game.</p>
+</main>
+
+<AvatarEditor Visible="editing" Look="look" OnDone="AvatarChosen" OnCancel="() => editing = false" />
+
+@code {
+    /// <summary>Where to go after saving: "new" when this is part of starting a game.</summary>
+    [SupplyParameterFromQuery(Name = "next")] public string? Next { get; set; }
+
+    private string name = "";
+    private AvatarLook look = AvatarLook.Default;
+    private bool editing;
+    private string? error;
+
+    protected override void OnInitialized()
+    {
+        name = Profile.Name ?? "";
+        look = Profile.Exists ? Profile.Look : AvatarLook.Random(new Random());
+    }
+
+    private void AvatarChosen(AvatarLook chosen)
+    {
+        look = chosen;
+        editing = false;
+    }
+
+    private void Save()
+    {
+        error = Profile.CheckName(name);
+        if (error is not null) return;
+        Profile.Save(name, look);
+        Nav.NavigateTo(Next == "new" ? "new" : "");
+    }
+
+    // Cancelling an edit goes back where it came from; backing out of a first profile goes to the start screen.
+    private void Cancel() => Nav.NavigateTo(Profile.Exists && Next == "new" ? "new" : "");
+}

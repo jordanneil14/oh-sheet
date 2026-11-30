@@ -50,8 +50,8 @@ The goal is to get rid of every card; the last player still holding cards is the
 
 1. Play one card, or several of the same rank, that is equal to or higher than the top of the pile (aces high).
 2. If the hand drops below 3 cards and the draw pile has cards, draw back up to 3 automatically.
-3. If you cannot or choose not to play, pick up the entire pile; your turn ends.
-4. With the draw pile and hand empty, play from face-up cards. With those gone, flip one blind card: if it is legal it plays, otherwise you pick up the pile plus that card.
+3. If you cannot or choose not to play, pick up the entire pile. Your turn carries on: you must then play a card onto the now-empty pile, where anything goes.
+4. With the draw pile and hand empty, play from face-up cards. With those gone, flip one blind card: if it is legal it plays, otherwise you pick up the pile plus that card and, as with any pick-up, must then play a card from your hand.
 5. You are out when your blind cards are gone. Play continues until one player remains.
 
 > Diagram: turn flow · 2 decisions, 3 outcomes. See it in the [live spec](https://claude.ai/artifact/AD6wrEiaGwBwFdTRMhBPgd).
@@ -127,7 +127,7 @@ The game has three modes and no others. Solo and private rooms ship at MVP; publ
 - Hosts can kick players. From v1.1 they can also change rules between games, never mid-game.
 - The server runs the game, so the host leaving doesn't stop it: a bot takes the host's cards like any other player who leaves, and the host role passes to the player who has been in the room longest, with a banner such as "Sam is now the host". If the old host comes back they take their seat back as an ordinary player. The room closes once no real players are left.
 
-**Resuming solo games:** a solo game is saved on the device after every move. If the app is closed or killed mid-game, it opens straight back into that game where it left off, including whose turn it is. Starting a new solo game, or forfeiting, discards the save.
+**Resuming solo games:** a solo game is saved on the device after every move. If the app is closed or killed mid-game, it reopens on Home with a Resume Current Game button, which returns to that game where it left off, including whose turn it is. Starting a new solo game, or forfeiting, discards the save.
 
 ## Screens and UX
 
@@ -145,7 +145,7 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 
 **Table layout (top to bottom)**
 
-- Opponents round the table: seated in turn order, clockwise from your left (up the left side, across the top, down the right). Each seat shows name, hand count, and their 3 face-up cards over 3 face-down backs, as large as the seat allows. The current player is outlined in gold. Every seat shows an avatar (a picture, not an initial). Real players show the one they chose; each bot gets a random avatar from the same built-in set, picked fresh each game and never the same as anyone else's at the table. Online, a small bot badge on a bot's avatar tells it apart from a real player, and the current player's avatar is ringed by the turn timer.
+- Opponents round the table: seated in turn order, clockwise from your left (up the left side, across the top, down the right). Each seat shows name, hand count, and their 3 face-up cards over 3 face-down backs, as large as the seat allows. The current player is outlined in gold. Every seat shows an avatar (a picture, not an initial). Real players show the one they chose; each bot gets a random avatar from the same options, picked fresh each game. Online, a small bot badge on a bot's avatar tells it apart from a real player, and the current player's avatar is ringed by the turn timer.
 - Centre: draw pile with count, play pile with the top 3 cards fanned (an 8 on top is drawn see-through and nudged up and to the side, so the card it hides stays readable; when the top 2 or 3 cards share a rank, they fan wider so every corner reads, with a gold chip such as "3×7" so the player can see one more burns it, and an 8 ends that run; stacked 8s keep their see-through look and show the same chip), burn pile; a banner for the current constraint ("Sam skipped by a 7", "Play on the 9 beneath"), kept to two short lines so it fits between the side seats.
 - Your table cards: 3 face-up over 3 face-down, shown large (50 × 70 pt) so they read at a glance, with each face-down card peeking out below-left of its face-up card.
 - Your hand: a fan along a shallow arc, auto-sorted by rank, power cards rimmed in gold. The centred card is enlarged; swipe to bring others to the centre.
@@ -187,7 +187,7 @@ Lower side seats sit below the piles, beside the turn banner; upper side seats s
 - With face-up cards gone, your face-down cards outline in gold and bob gently. Tap one to flip it: it shows for a moment, then plays if it beats the pile, or you pick up the pile plus that card. Picking up by choice is blocked during blind play.
 - A player is out when their hand, face-up and face-down cards are all gone. Their seat greys and shows their place ("Out · 2nd"), and play skips them. Going out on a 10 or four of a kind burns the pile but does not give another go.
 - When one player is left, a results panel lists the finishing order with the loser highlighted last under the "Oh Sheet! You're the loser" heading, and offers Rematch and Leave, solo or online. Rematch deals a new game at the same table (same bots, or the same room); Leave goes back to Home.
-- There is no turn limit: a game runs until one player is left. Instead, any player can forfeit at any point, on their turn or not, from a Forfeit option in the table's menu, with a confirm step ("Forfeit and be the loser?") so it is never hit by accident.
+- There is no turn limit: a game runs until one player is left. Because a pick-up is followed by a play, a game can occasionally loop forever: a player whose only hand cards are the ones they just picked up (say three aces) must play them straight back, and the next player may be in the same position. This is allowed, and Leave is the way out. Any player can forfeit at any point, on their turn or not, by tapping Leave in the top-right corner of the table. A confirm popup ("Leave the game? Leaving forfeits the game, so you'll be the loser.", with Leave and Keep playing) means it is never hit by accident. Leaving takes the player back to Home.
 - A forfeit ends the game at once, solo or online, and the forfeiting player is the loser. Players already out keep their places; everyone else still in is placed by how many cards they hold, fewest first. The results panel shows the forfeiter last, marked "Forfeited".
 
 **Accessibility**
@@ -241,7 +241,7 @@ Online games are server-authoritative: the server holds the deck and every hidde
 
 **Social plumbing:** room invites are deep links (`/join/ABCD`) that open the app or the store; push notifications for invites only.
 
-**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique) and an avatar picked from a set of built-in pictures (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar are sent to the server for each game and held only in memory while that room exists, alongside a temporary token that lets a player rejoin after a disconnect. The server stores nothing about a player once their room closes.
+**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique) and an avatar they build from hair style, hair colour, skin colour, facial hair and T-shirt colour, drawn like Pocket Gaffer's player avatars (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar are sent to the server for each game and held only in memory while that room exists, alongside a temporary token that lets a player rejoin after a disconnect. The server stores nothing about a player once their room closes.
 
 ## Social and monetisation
 

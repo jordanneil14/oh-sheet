@@ -1,0 +1,70 @@
+@* A head-and-shoulders avatar, drawn the same way as Pocket Gaffer's player avatars. *@
+<svg class="avatar-svg" width="@Size" height="@Size" viewBox="0 2 80 80" role="img" aria-label="@Title">
+    <title>@Title</title>
+    @* Hair that sits behind the head. *@
+    @if (Look.Hair == AvatarHair.Afro)
+    {
+        <circle cx="40" cy="24" r="19" fill="@Look.HairHex" />
+    }
+    else if (Look.Hair == AvatarHair.Long)
+    {
+        <path d="M24 30 C22 9 58 9 56 30 L57 48 C52 46 28 46 23 48 Z" fill="@Look.HairHex" />
+    }
+    <rect x="35" y="41" width="10" height="11" fill="@Look.SkinHex" />
+    <path d="M10 82 C10 58 24 51 40 51 C56 51 70 58 70 82 Z" fill="@Look.ShirtHex" stroke="rgba(0,0,0,.25)" stroke-width="1" />
+    <path d="M33 52 C36 56 44 56 47 52" fill="none" stroke="@Look.CollarHex" stroke-width="2.5" />
+    <ellipse cx="40" cy="31" rx="13" ry="15" fill="@Look.SkinHex" />
+    <ellipse cx="27" cy="32" rx="2.2" ry="3.5" fill="@Look.SkinHex" />
+    <ellipse cx="53" cy="32" rx="2.2" ry="3.5" fill="@Look.SkinHex" />
+    @* Hair on top of the head. *@
+    @switch (Look.Hair)
+    {
+        case AvatarHair.Buzz:
+            <path d="M27 27 C27 14 53 14 53 27 C49 22 31 22 27 27 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarHair.Short:
+            <path d="M26 29 C24 11 56 11 54 29 C52 21 44 19 40 21 C36 19 28 21 26 29 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarHair.Quiff:
+            <path d="M26 29 C24 14 34 6 48 9 C56 12 56 20 54 29 C52 21 46 17 40 20 C34 18 28 22 26 29 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarHair.Afro:
+            <path d="M26 30 C24 18 56 18 54 30 C50 24 30 24 26 30 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarHair.Long:
+            <path d="M27 28 C27 14 53 14 53 28 C49 20 31 20 27 28 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarHair.Bun:
+            <circle cx="40" cy="10" r="6" fill="@Look.HairHex" />
+            <path d="M26 28 C25 12 55 12 54 28 C50 20 30 20 26 28 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarHair.Mohawk:
+            <path d="M36 25 C35 10 38 7 40 6 C42 7 45 10 44 25 Z" fill="@Look.HairHex" />
+            break;
+    }
+    @* Eyes and a smile, so it reads as a face on the felt. *@
+    <circle cx="35" cy="31" r="1.6" fill="#1d2124" />
+    <circle cx="45" cy="31" r="1.6" fill="#1d2124" />
+    @switch (Look.FacialHair)
+    {
+        case AvatarFacialHair.Stubble:
+            <path d="M29 36 C31 46 49 46 51 36 C48 42 32 42 29 36 Z" fill="@Look.HairHex" opacity="0.55" />
+            break;
+        case AvatarFacialHair.Moustache:
+            <path d="M34 38 C37 36 43 36 46 38 C43 39.5 37 39.5 34 38 Z" fill="@Look.HairHex" />
+            break;
+        case AvatarFacialHair.Beard:
+            <path d="M28 33 C28 50 52 50 52 33 C50 41 46 44 40 44 C34 44 30 41 28 33 Z" fill="@Look.HairHex" />
+            break;
+    }
+    @if (Look.FacialHair is not AvatarFacialHair.Beard)
+    {
+        <path d="M36 40 C38 42 42 42 44 40" fill="none" stroke="#1d2124" stroke-width="1.2" stroke-linecap="round" />
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public AvatarLook Look { get; set; } = AvatarLook.Default;
+    [Parameter] public int Size { get; set; } = 44;
+    [Parameter] public string Title { get; set; } = "Avatar";
+}

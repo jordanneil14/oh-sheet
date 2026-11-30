@@ -1,0 +1,50 @@
+@page "/settings"
+@inject Profile Profile
+@inject Unlock Unlock
+@inject SoloGame Game
+@inject NavigationManager Nav
+
+<main class="screen settings">
+    <h1>Settings</h1>
+
+    <div class="row">
+        <span>Restore purchases</span>
+        <button class="btn-ghost" disabled="@busy" @onclick="Restore">Restore</button>
+    </div>
+    @if (message is not null) { <p class="error">@message</p> }
+
+    <div class="row">
+        <span>Reset profile<br /><small class="muted">Clears your name, picture and saved game. Keeps your unlock.</small></span>
+        <button class="btn-ghost" @onclick="Reset">Reset</button>
+    </div>
+
+    <div class="row">
+        <span>Privacy policy</span>
+        <button class="btn-ghost" @onclick="OpenPolicy">Open</button>
+    </div>
+
+    <div style="flex:1"></div>
+    <button class="btn-ghost" @onclick='() => Nav.NavigateTo("")'>Back</button>
+</main>
+
+@code {
+    private const string PolicyUrl = "https://jordanneil14.github.io/oh-sheet/privacy-policy.html";
+    private bool busy;
+    private string? message;
+
+    private async Task Restore()
+    {
+        busy = true;
+        message = await Unlock.RestoreAsync() ?? (Unlock.IsUnlocked ? "Unlock restored." : null);
+        busy = false;
+    }
+
+    private void Reset()
+    {
+        Game.Leave();
+        Profile.Reset();
+        Nav.NavigateTo("");
+    }
+
+    private Task OpenPolicy() => Launcher.Default.OpenAsync(PolicyUrl);
+}
