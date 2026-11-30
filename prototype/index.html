@@ -90,7 +90,8 @@ body {
 .burn { border-radius: 8px; border: 1.5px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-family: var(--idx); font-size: 22px; }
 .burn.flash { animation: burn .7s ease-out; }
 @keyframes burn { 0% { box-shadow: 0 0 0 0 var(--gold); border-color: var(--gold); color: var(--gold); } 100% { box-shadow: 0 0 0 18px transparent; } }
-.pile { position: relative; width: 62px; height: 88px; transition: transform .15s; }
+.pile { position: relative; width: 62px; height: 88px; transition: transform .15s, margin .2s ease-out; }
+.run-chip { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 1; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--ink); font-family: var(--idx); font-weight: 700; font-size: 13px; line-height: 1.3; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
 .pile.empty { border-radius: 8px; border: 1.5px dashed var(--line); }
 .pile.flash { animation: burn .7s ease-out; border-radius: 8px; }
 .pile-slot { cursor: pointer; touch-action: manipulation; padding: 8px; margin: -8px; border-radius: 12px; outline: none; }
@@ -177,6 +178,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .results li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 10px; background: rgba(0, 0, 0, .22); }
 .results li.loser { background: var(--gold); color: var(--ink); font-weight: 600; }
 .results .again { height: 48px; border-radius: 14px; background: var(--gold); color: var(--ink); font-weight: 600; }
+.results .keep { height: 48px; border-radius: 14px; background: transparent; border: 1px solid var(--line); font-weight: 500; }
 
 @media (prefers-reduced-motion: reduce) {
   .shake .face, .enter .face, .burn.flash, .pile.flash, .reveal .face { animation-duration: .01s; }
@@ -205,8 +207,9 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   <footer class="actions">
     <div class="botpick" id="botpick" role="group" aria-label="Number of bots"><span>Bots</span>
-      <button type="button" id="bots1">1</button><button type="button" id="bots2">2</button><button type="button" id="bots3">3</button><button type="button" id="bots4">4</button><button type="button" id="bots5">5</button>
+      <button type="button" id="bots1">1</button><button type="button" id="bots2">2</button><button type="button" id="bots3">3</button><button type="button" id="bots4">4</button>
     </div>
+    <button class="deal-btn" id="forfeit" type="button">Forfeit</button>
   </footer>
   <div class="actions levelrow">
     <div class="botpick" role="group" aria-label="Bot difficulty"><span>Level</span>
@@ -217,9 +220,17 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   <div class="results" id="results" hidden>
     <div class="panel">
-      <h2 id="resultTitle">Cal is the Sheethead</h2>
+      <h2 id="resultTitle">Oh Sheet! Cal’s the loser</h2>
       <ol id="resultList"></ol>
       <button class="again" id="again" type="button">Deal again</button>
+    </div>
+  </div>
+
+  <div class="results" id="forfeitAsk" role="dialog" aria-modal="true" aria-labelledby="forfeitTitle" hidden>
+    <div class="panel">
+      <h2 id="forfeitTitle">Forfeit and be the loser?</h2>
+      <button class="again" id="forfeitYes" type="button">Forfeit</button>
+      <button class="keep" id="forfeitNo" type="button">Keep playing</button>
     </div>
   </div>
 </div>
@@ -230,7 +241,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   const SUITS = ['♠', '♥', '♦', '♣'];
   const POWER = new Set(['2', '7', '8', '10']);     // gold rim
   const ANY = new Set(['2', '8', '10']);           // can go on anything
-  const BOT_NAMES = ['Ash', 'Bea', 'Cal', 'Dee', 'Eli'];
+  const BOT_NAMES = ['Ash', 'Bea', 'Cal', 'Dee'];   // 5 players at most, so one deck always covers the deal
   const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
   let botCount = 3;
   let level = 'easy';      // bot difficulty: 'easy', 'normal' or 'hard'
@@ -240,7 +251,6 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     2: [['t', 30], ['t', 70]],
     3: [['l', 23], ['t', 50], ['r', 23]],
     4: [['l', 84], ['t', 30], ['t', 70], ['r', 84]],
-    5: [['l', 84], ['l', 23], ['t', 50], ['r', 23], ['r', 84]],
   };
   const spotStyle = ([side, v]) => side === 't' ? `left:${v}%;top:6px;transform:translateX(-50%)`
     : `${side === 'l' ? 'left' : 'right'}:0;top:${v}%;transform:translateY(-50%)`;
@@ -268,8 +278,8 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   const isRed = c => c.s === '♥' || c.s === '♦';
 
   function newDeck() {
-    const d = [], decks = botCount + 1 >= 6 ? 2 : 1;   // a second deck for 6 players
-    for (let k = 0; k < decks; k++) for (const s of SUITS) for (const r of RANKS) d.push({ id: ++uid, r, s });
+    const d = [];
+    for (const s of SUITS) for (const r of RANKS) d.push({ id: ++uid, r, s });
     for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
     return d;
   }
@@ -361,22 +371,44 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     }
 
     // Pile: 8s sitting on another card are see-through and nudged aside, so the card to beat stays readable.
-    let ei = -1;
-    for (let i = pile.length - 1; i >= 0; i--) if (pile[i].r !== '8') { ei = i; break; }
-    let start = Math.max(0, pile.length - 3);
-    if (ei >= 0 && ei < start) start = Math.max(0, ei - 1);
-    const view = pile.slice(start);
-    const isGhost = k => ei >= 0 && start + k > ei;
-    const ns = view.filter((c, k) => !isGhost(k)).length;
-    let si = 0, gi = 0;
+    // A run of the same rank on top is fanned wide enough to read every corner, so you can count towards a four-of-a-kind burn.
+    const top = pile[pile.length - 1];
+    let run = 0;
+    if (top) for (let i = pile.length - 1; i >= 0 && pile[i].r === top.r; i--) run++;
+    const chip = run >= 2 ? `<div class="run-chip">${run}×${top.r}</div>` : '';
     pileEl.classList.toggle('empty', !pile.length);
-    pileEl.innerHTML = view.map((c, k) => {
-      const ghost = isGhost(k);
-      const t = ghost
-        ? `translate(${20 + gi * 8}px, ${-10 - gi * 4}px) rotate(${10 + gi++ * 4}deg)`
-        : `translate(${(si++ - ns + 1) * 9}px, 0) rotate(${c.rot || 0}deg)`;
-      return `<div class="pcard${cls(c)}${ghost ? ' see-through' : ''}" style="transform: ${t}">${faceHTML(c)}</div>`;
-    }).join('');
+    if (run >= 2) pileEl.setAttribute('aria-label', `${run} ${top.r}s on top of the pile`);
+    else pileEl.removeAttribute('aria-label');
+    // Stacked 8s keep their see-through look below (so the card to beat stays readable) and just gain the chip.
+    if (run >= 2 && top.r !== '8') {
+      const STEP = 20, below = pile.length > run ? 1 : 0;
+      const view = pile.slice(pile.length - run - below);
+      const half = (run - 1) * STEP / 2;
+      pileEl.innerHTML = view.map((c, k) => {
+        const j = k - below;
+        const x = j < 0 ? -half - 9 : -half + j * STEP;
+        return `<div class="pcard${cls(c)}" style="transform: translate(${x}px, 0) rotate(${j < 0 ? c.rot || 0 : 0}deg)">${faceHTML(c)}</div>`;
+      }).join('') + chip;
+      pileEl.style.marginLeft = (half + below * 9) + 'px';
+      pileEl.style.marginRight = half + 'px';
+    } else {
+      pileEl.style.marginLeft = pileEl.style.marginRight = '';
+      let ei = -1;
+      for (let i = pile.length - 1; i >= 0; i--) if (pile[i].r !== '8') { ei = i; break; }
+      let start = Math.max(0, pile.length - 3);
+      if (ei >= 0 && ei < start) start = Math.max(0, ei - 1);
+      const view = pile.slice(start);
+      const isGhost = k => ei >= 0 && start + k > ei;
+      const ns = view.filter((c, k) => !isGhost(k)).length;
+      let si = 0, gi = 0;
+      pileEl.innerHTML = view.map((c, k) => {
+        const ghost = isGhost(k);
+        const t = ghost
+          ? `translate(${20 + gi * 8}px, ${-10 - gi * 4}px) rotate(${10 + gi++ * 4}deg)`
+          : `translate(${(si++ - ns + 1) * 9}px, 0) rotate(${c.rot || 0}deg)`;
+        return `<div class="pcard${cls(c)}${ghost ? ' see-through' : ''}" style="transform: ${t}">${faceHTML(c)}</div>`;
+      }).join('') + chip;
+    }
     $('pileCap').textContent = 'Pile ' + pile.length;
     $('deckCap').textContent = 'Draw ' + deck.length;
     $('deck').classList.toggle('empty', !deck.length);
@@ -810,14 +842,42 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     later(showResults, FAST ? 50 : 1500);
   }
 
-  function showResults() {
+  function showResults(forfeited = false) {
     const loser = finish[finish.length - 1];
-    $('resultTitle').textContent = loser === 0 ? 'You’re the Sheethead' : `${Name(loser)} is the Sheethead`;
+    $('forfeitAsk').hidden = true;
+    $('resultTitle').textContent = forfeited ? 'You forfeited. Oh Sheet! You’re the loser'
+      : loser === 0 ? 'Oh Sheet! You’re the loser' : `Oh Sheet! ${Name(loser)}’s the loser`;
     $('resultList').innerHTML = finish.map((p, i) =>
-      `<li class="${i === finish.length - 1 ? 'loser' : ''}"><span>${ORD[i]}</span><span>${Name(p)}${i === finish.length - 1 ? ' · Sheethead' : ''}</span></li>`).join('');
+      `<li class="${i === finish.length - 1 ? 'loser' : ''}"><span>${ORD[i]}</span><span>${Name(p)}${i === finish.length - 1 ? (forfeited ? ' · Forfeited' : ' · Loser') : ''}</span></li>`).join('');
     $('results').hidden = false;
     $('again').focus();
   }
+
+  // ---------- forfeit ----------
+  // You can forfeit at any point, on your turn or not. You take last place as the loser; with no other
+  // human left to play for, the game ends at once and the bots still in are placed by cards held, fewest first.
+  function askForfeit() {
+    if (over || me.out) return toast(over ? 'The game is over' : 'You’re already out');
+    $('forfeitAsk').hidden = false;
+    $('forfeitNo').focus();
+  }
+  function forfeit() {
+    $('forfeitAsk').hidden = true;
+    if (over || me.out) return;
+    gen++;   // cancels any bot move or animation still queued
+    over = true; busy = true;
+    document.querySelectorAll('.flyer').forEach(f => f.remove());
+    const held = b => b.hand.length + left(b.up) + left(b.down);
+    const stillIn = bots.map((b, i) => i + 1).filter(p => !P(p).out).sort((a, b) => held(P(a)) - held(P(b)));
+    finish.push(...stillIn, 0);
+    buzz(40);
+    render();
+    showResults(true);
+  }
+  $('forfeit').addEventListener('click', askForfeit);
+  $('forfeitYes').addEventListener('click', forfeit);
+  $('forfeitNo').addEventListener('click', () => { $('forfeitAsk').hidden = true; });
+  $('forfeitAsk').addEventListener('keydown', e => { if (e.key === 'Escape') $('forfeitAsk').hidden = true; });
 
   // ---------- bots (Easy) ----------
   // Easy bots don't save power cards: they simply play their lowest-ranked legal card, so a 2 often goes
@@ -936,11 +996,12 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     els.clear();
     document.querySelectorAll('.flyer').forEach(f => f.remove());
     $('results').hidden = true;
+    $('forfeitAsk').hidden = true;
     deck = newDeck();
     pile = []; burnt = 0; cur = 0; busy = false; over = false; finish = [];
     phase = 'swap'; opening = null;
     selected.clear(); upSel.clear();
-    for (let n = 1; n <= 5; n++) $('bots' + n).setAttribute('aria-pressed', String(n === botCount));
+    for (let n = 1; n <= 4; n++) $('bots' + n).setAttribute('aria-pressed', String(n === botCount));
     $('lvlEasy').setAttribute('aria-pressed', String(level === 'easy'));
     $('lvlNormal').setAttribute('aria-pressed', String(level === 'normal'));
     $('lvlHard').setAttribute('aria-pressed', String(level === 'hard'));
@@ -957,7 +1018,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   }
   $('deal').addEventListener('click', deal);
   $('again').addEventListener('click', deal);
-  for (let n = 1; n <= 5; n++) $('bots' + n).addEventListener('click', () => { botCount = n; deal(); });
+  for (let n = 1; n <= 4; n++) $('bots' + n).addEventListener('click', () => { botCount = n; deal(); });
   $('lvlEasy').addEventListener('click', () => { level = 'easy'; deal(); });
   $('lvlNormal').addEventListener('click', () => { level = 'normal'; deal(); });
   $('lvlHard').addEventListener('click', () => { level = 'hard'; deal(); });

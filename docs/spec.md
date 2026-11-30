@@ -4,36 +4,44 @@ Nov 29, 2026 · @Jordan
 
 ## Overview
 
-Oh Sheet! is a portrait-first, one-handed mobile take on the pub/hostel card game Shithead (also played as Palace or Karma): fast 3–5 minute rounds against AI or friends, with the house rules people actually argue about made into settings.
+Oh Sheet! is a portrait-first, one-handed mobile take on the classic card game Shithead (also played as Palace or Karma): fast 3–5 minute rounds against bots, family or friends, with the house rules people actually argue about made into settings.
 
-**Why it can win:** almost everyone who knows the game learned it with friends, and each group plays slightly different rules. Existing apps lock one ruleset, look dated, or bury play under ads. The pitch is "your rules, your mates, no faff".
+**Why it can win:** the game is passed down at kitchen tables and on holidays, and every family plays slightly different rules. Existing apps lock one ruleset, look dated, or bury play under ads and chat. Oh Sheet! is a game the whole family already knows, safe for any age: no ads, no chat, one small purchase. The tagline is "Last one holding cards loses".
 
 **Target players**
 
-- 18–35s who learned the game travelling, at uni or in the pub, and want to play friends remotely.
-- Casual solo players looking for a quick card game with more bite than Solitaire.
-- Players who want a quick game with strangers in a public room when friends are offline.
+- Families who play cards together at home or on holiday and want to keep playing when apart: grandparents, parents and children in one private room.
+- Parents looking for a game they're happy to hand to a child: rated 3+, no ads, no chat, nothing to buy beyond a single £0.99 unlock.
+- Casual solo players of any age looking for a quick card game with more bite than Solitaire.
+- From v1.1, players who want a quick game with strangers in a public room when family are offline.
 
 **Platforms:** iOS 16+ and Android 9+, phone first, tablet layout as a stretch. Portrait only at launch.
 
+**Age rating:** suitable for everyone: PEGI 3 on Google Play, 4+ on the App Store (Apple's lowest rating). Nothing in the game may push it higher: no gambling with real money, no text chat (emotes only), no mature themes in emotes or bot lines.
+
+**Language:** English only at launch.
+
 **Success metrics (first 90 days after launch)**
 
-| Metric | Target |
-| --- | --- |
-| Day-1 retention | 40% |
-| Day-7 retention | 18% |
-| Median games per active day | 4 |
-| Private rooms created per 100 DAU | 15 |
-| Crash-free sessions | 99.5% |
-| Store rating | 4.5+ |
+The app has no analytics, so every metric comes from the store consoles or from plain counts on the server that hold no player data.
+
+| Metric | Target | Measured by |
+| --- | --- | --- |
+| Day-1 retention | 40% | App Store Connect and Play Console retention reports (approximate: Apple's only covers players who share data with developers) |
+| Day-7 retention | 18% | As above |
+| Online games played per day | Rising week on week | Server count of games finished |
+| Private rooms created per day | Rising week on week | Server count of rooms opened |
+| Crash-free sessions | 99.5% | Xcode Organizer and Play Console Android vitals |
+| Store rating | 4.5+ | Store listings |
+| Players who unlock after their free games | 10%+ | App Store Connect and Play Console sales reports, against installs |
 
 ## Core rules (default ruleset)
 
-The goal is to get rid of every card; the last player still holding cards is the Sheethead. The engine implements this default set, and every deviation is a toggle in House rules.
+The goal is to get rid of every card; the last player still holding cards is the loser. The engine implements this default set, and every deviation is a toggle in House rules.
 
 **Setup**
 
-1. One 52-card deck for 2–5 players; a second deck is shuffled in for 6.
+1. One 52-card deck, always, for 2–5 players. Five is the most a table seats.
 2. Each player is dealt 3 face-down cards (blind), then 6 to hand.
 3. Choosing face-up cards: each player must put 3 of their 6 face up on their face-down cards, keeping 3 in hand. Placed cards can be taken back and changed until the player taps Ready, which only works with exactly 3 placed. A 30-second timer applies online.
 4. The player holding the lowest card in hand starts and must play it. 2s, 8s and 10s don't count, since they can be played on anything; a 7 does. If two or more players share the lowest card, the first of them clockwise from the dealer starts.
@@ -54,15 +62,19 @@ The goal is to get rid of every card; the last player still holding cards is the
 
 | Card | Effect | Can be played on |
 | --- | --- | --- |
-| 2 | Reset: pile restarts as if empty | Anything |
+| 2 | Reset: pile restarts as if empty; play moves to the next player, who may play anything | Anything |
 | 7 | Skip: the next player misses a go | 6 or lower, or another 7 |
 | 8 | Invisible: next player plays on the card beneath | Anything |
 | 10 | Burn: pile is removed from play; same player goes again | Anything |
-| Four of a kind | Burns the pile, even across several players' turns | — |
+| Four of a kind | Burns the pile, even across several players' turns; the player who completed it goes again | — |
 
 **Edge cases the engine must handle**
 
 - Several cards of one rank played together count as one play: four 8s is a burn, not four invisible cards.
+- An 8 breaks a run for four of a kind: 7, 7, 8, 7 is not a burn, even though the 8 is invisible for what can be played next.
+- After a burn, the player draws back up to 3 first, then takes their extra go with the full hand.
+- Hand and table cards are never played together: your last hand card goes down on its own, even if a face-up card matches it, and that face-up card waits for a later turn.
+- 8s make a run of their own: two 8s played straight onto two 8s burns the pile, like any other four of a kind.
 - A play of 7s skips one player only, however many 7s it holds. In a 2-player game a 7 means you go again.
 - An 8 on an empty pile: the next player may play anything.
 - A burn with nothing left in hand, face-up or blind still means you are out, not that you play again.
@@ -103,14 +115,19 @@ The game has three modes and no others. Solo and private rooms ship at MVP; publ
 | Mode | Players | Network | Release |
 | --- | --- | --- | --- |
 | Solo vs AI | 1 human + 1–4 bots | Offline | MVP |
-| Private room | 2–6, invite by link or 4-letter code; empty seats filled by bots | Online | MVP |
-| Public room | 2–6 strangers; pick from a list of open rooms or tap Quick join; Classic rules; a bot takes any seat still empty after 20 s | Online | v1.1 |
+| Private room | 2–5, invite by link or 4-letter code; empty seats filled by bots | Online | MVP |
+| Public room | 2–5 strangers; pick from a list of open rooms or tap Quick join; Classic rules; a bot takes any seat still empty after 20 s | Online | v1.1 |
 
 **Session rules**
 
 - A private room persists after a game ends so the group can rematch in one tap; the loser deals next.
 - A disconnected player gets 60 seconds to return, then a bot plays for them; they can rejoin and take the seat back.
+- A player who runs out of turn time has that turn played for them by a bot, however many times it happens; they are never kicked for it and take back control by acting on their next turn.
+- A player can join a room while a game is in progress. They watch from a waiting seat and are dealt in at the next game, taking a bot's seat if the table is full.
 - Hosts can kick players. From v1.1 they can also change rules between games, never mid-game.
+- The server runs the game, so the host leaving doesn't stop it: a bot takes the host's cards like any other player who leaves, and the host role passes to the player who has been in the room longest, with a banner such as "Sam is now the host". If the old host comes back they take their seat back as an ordinary player. The room closes once no real players are left.
+
+**Resuming solo games:** a solo game is saved on the device after every move. If the app is closed or killed mid-game, it opens straight back into that game where it left off, including whose turn it is. Starting a new solo game, or forfeiting, discards the save.
 
 ## Screens and UX
 
@@ -118,18 +135,18 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 
 **Screen list**
 
-1. Home: Play vs bots, Private room, Join with code, profile and settings. A Public rooms button appears from v1.1; it is hidden at MVP, not shown greyed out.
+1. Home: Play vs bots, Private room, Join with code, profile and settings. A Public rooms button appears from v1.1; it is hidden at MVP, not shown greyed out. Until the game is unlocked, Home also shows the free games left and an Unlock for £0.99 button.
 2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready.
 3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message counts progress ("Tap 1 more card to put face up (2 of 3)"), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose.
 4. Table: the main game screen (below).
-5. Results: finishing order, the Sheethead crowned with a cosmetic hat, Rematch and Leave.
-6. Rules: the active ruleset with a 20-second animated explainer per power card.
-7. Settings: sound, haptics, card size, colour-blind deck, left-handed layout, reduce motion, buttons instead of gestures.
+5. Results: finishing order with the loser last, headed "Oh Sheet! You're the loser" when it's you (or "Oh Sheet! Cal's the loser" for someone else); Rematch and Leave.
+6. Rules: the active ruleset with a 20-second animated explainer per power card. At MVP this is how new players learn; a guided tutorial follows in v1.1.
+7. Settings: sound, haptics, colour-blind deck, reduce motion, buttons instead of gestures, Restore purchases, Reset profile, Privacy policy.
 
 **Table layout (top to bottom)**
 
 - Opponents round the table: seated in turn order, clockwise from your left (up the left side, across the top, down the right). Each seat shows name, hand count, and their 3 face-up cards over 3 face-down backs, as large as the seat allows. The current player is outlined in gold. Online, real players also show their chosen avatar (a picture, not an initial), ringed by the turn timer; bots show no avatar.
-- Centre: draw pile with count, play pile with the top 3 cards fanned (an 8 on top is drawn see-through and nudged up and to the side, so the card it hides stays readable), burn pile; a banner for the current constraint ("Sam skipped by a 7", "Play on the 9 beneath"), kept to two short lines so it fits between the side seats.
+- Centre: draw pile with count, play pile with the top 3 cards fanned (an 8 on top is drawn see-through and nudged up and to the side, so the card it hides stays readable; when the top 2 or 3 cards share a rank, they fan wider so every corner reads, with a gold chip such as "3×7" so the player can see one more burns it, and an 8 ends that run; stacked 8s keep their see-through look and show the same chip), burn pile; a banner for the current constraint ("Sam skipped by a 7", "Play on the 9 beneath"), kept to two short lines so it fits between the side seats.
 - Your table cards: 3 face-up over 3 face-down, shown large (50 × 70 pt) so they read at a glance, with each face-down card peeking out below-left of its face-up card.
 - Your hand: a fan along a shallow arc, auto-sorted by rank, power cards rimmed in gold. The centred card is enlarged; swipe to bring others to the centre.
 - No Play or Pick up buttons by default: cards are pulled up to play and the pile is double-tapped to pick up. Play and Pick up buttons (56 pt tall, within thumb reach) appear when VoiceOver or TalkBack is on, or with the "Buttons instead of gestures" setting.
@@ -151,7 +168,6 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 | 2 | Two across the top |
 | 3 | Upper left, top centre, upper right |
 | 4 | Lower left, two across the top, lower right |
-| 5 | Lower left, upper left, top centre, upper right, lower right |
 
 Lower side seats sit below the piles, beside the turn banner; upper side seats sit above the piles. Every size fits a 375 pt wide phone with no overlaps, as checked in the [Sheethead Gesture Lab](https://claude.ai/artifact/8Hg5G1kDjt8LSMAsxugvph) prototype.
 
@@ -170,7 +186,9 @@ Lower side seats sit below the piles, beside the turn banner; upper side seats s
 - Once the draw pile is empty and your hand is played out, your face-up table cards become playable: unplayable ones dim, a tap selects (same rank only), and a short pull up (about 45 px) plays them. If none can be played, double-tap the pile; picked-up cards go to your hand and the face-up cards stay on the table.
 - With face-up cards gone, your face-down cards outline in gold and bob gently. Tap one to flip it: it shows for a moment, then plays if it beats the pile, or you pick up the pile plus that card. Picking up by choice is blocked during blind play.
 - A player is out when their hand, face-up and face-down cards are all gone. Their seat greys and shows their place ("Out · 2nd"), and play skips them. Going out on a 10 or four of a kind burns the pile but does not give another go.
-- When one player is left, a results panel lists the finishing order with the Sheethead highlighted last, and offers Deal again.
+- When one player is left, a results panel lists the finishing order with the loser highlighted last under the "Oh Sheet! You're the loser" heading, and offers Rematch and Leave, solo or online. Rematch deals a new game at the same table (same bots, or the same room); Leave goes back to Home.
+- There is no turn limit: a game runs until one player is left. Instead, any player can forfeit at any point, on their turn or not, from a Forfeit option in the table's menu, with a confirm step ("Forfeit and be the loser?") so it is never hit by accident.
+- A forfeit ends the game at once, solo or online, and the forfeiting player is the loser. Players already out keep their places; everyone else still in is placed by how many cards they hold, fewest first. The results panel shows the forfeiter last, marked "Forfeited".
 
 **Accessibility**
 
@@ -212,7 +230,8 @@ Online games are server-authoritative: the server holds the deck and every hidde
 
 - WebSocket per room; reconnect resumes from the last move number seen, no full reload.
 - Game state is snapshotted after every move, so a server restart loses at most the move in flight.
-- Turn timers run on the server. On expiry an Easy bot plays that turn only.
+- Turn timers run on the server. On expiry an Easy bot plays that turn only, with no limit on how often.
+- Online play needs the latest app version. The server rejects older clients before they create or join a room, and the app shows an Update button that opens the store; solo play still works offline on any version. A game in progress when a new version ships finishes on the old version.
 
 **Fairness and anti-cheat**
 
@@ -222,36 +241,59 @@ Online games are server-authoritative: the server holds the deck and every hidde
 
 **Social plumbing:** room invites are deep links (`/join/ABCD`) that open the app or the store; push notifications for invites only.
 
-**Identity:** no accounts. On first launch the app creates an anonymous device ID and asks the player for a display name (2–16 characters, profanity-filtered, not unique). The name shows at the table and can be changed in Settings. Stats, friends and room history are tied to the device ID, so a new phone or a reinstall starts fresh.
+**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique) and an avatar picked from a set of built-in pictures (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar are sent to the server for each game and held only in memory while that room exists, alongside a temporary token that lets a player rejoin after a disconnect. The server stores nothing about a player once their room closes.
 
-## Progression, social and monetisation
+## Social and monetisation
 
-MVP launches completely free: no ads, no purchases and no cosmetics. From v1.1 the game adds cosmetics, ads and an ad-free unlock; nothing bought changes the cards you are dealt or how strong you are.
-
-**Progression**
-
-- XP per game (more for finishing first, a little for finishing at all); from v1.1, levels unlock card backs, table felts and Sheethead hats.
-- Stats: games, win rate, times crowned Sheethead, biggest pile picked up, longest burn streak.
-- Achievements with a bit of humour: "Picked up 30+ cards", "Went out on a blind 10", "Sheethead five games running".
+From launch, the game is free to try and then costs £0.99 once to keep playing. There are no ads, cosmetics or other purchases; nothing bought changes the cards you are dealt or how strong you are.
 
 **Social**
 
-- Friends list built from in-app friend codes, linked to each player's device ID.
-- Group history per room: running loss count for each mate, the bragging-rights board people will screenshot.
-- Quick emotes during play (6 presets, no free text chat with strangers).
+- Quick emotes during play (MVP): 6 presets. There is no text chat of any kind, with friends or strangers.
+- No stats, achievements, XP, levels, friends list or room history: each game stands on its own.
 
 **Monetisation**
 
-| Item | Price (GBP) | Notes |
+- The first 10 games are free, with everything in the game available. Every game counts: solo, hosting a room, and joining a friend's room. A game counts once it is dealt, whether it is finished, forfeited or abandoned.
+- After 10 games, a one-off £0.99 in-app purchase unlocks unlimited play for good, including every later update (house rules in v1.1 included). It is the only purchase in the game.
+- Home shows the games left ("7 free games left") from the start, so the paywall is never a surprise. When none are left, starting a solo game, creating a room or joining one opens the unlock screen instead; a game already in progress always plays to the end.
+- The free-game count is kept on the phone, like the profile, so a reinstall resets it. That is accepted: it costs little and needs no account. The unlock itself comes from the store, so Restore purchases on a new phone or after a reinstall brings it back.
+- Purchases go through the App Store and Google Play only, which handle parental approval (Ask to Buy, Family Link) for children.
+- No ads, loot boxes or paid currency, ever: the 3+ age rating and store review stay simple.
+
+## Privacy
+
+The game collects as little as it can: nothing about a player is stored anywhere but their own phone, and children are expected to play.
+
+**What is handled, and where**
+
+| Data | Where it lives | How long |
 | --- | --- | --- |
-| Remove ads | £2.99 one-off | v1.1. Also unlocks all presets and saved custom rulesets |
-| Cosmetic packs | £0.99–£2.99 | v1.1. Card backs, felts, hats, burn effects |
-| Season pass | £3.99 per 8 weeks | v2, cosmetic reward track |
-| Ads | — | v1.1. Interstitial between games only, at most one every 3 games; never mid-game; optional rewarded ad for a cosmetic |
+| Display name and avatar | On the phone; sent to the server for each online game | On the phone until changed or the app is deleted; on the server only while the room exists |
+| Free-game count, solo save, settings | On the phone only | Until the app is deleted or the profile is reset |
+| Rejoin token | Server memory | Until the room closes |
+| IP address | Seen by the server while connected, as any online service is | Not written to logs or storage |
+| Daily totals (rooms opened, games finished) | Server | Kept; hold no player data |
+| Purchase | App Store or Google Play; the app only checks the unlock | Managed by the store |
 
-No loot boxes and no paid currency at launch: age ratings and store review stay simple.
+**What is never collected:** accounts, emails, real names, photos, contacts, location, advertising IDs, analytics or tracking of any kind. The name prompt suggests a nickname ("Use a nickname, not your real name"), and the name filter blocks anything that looks like an email address or phone number.
 
-## Tech stack, data model and analytics
+**Children's Code:** a 3+ game is likely to be played by children, so it follows the UK Age Appropriate Design Code:
+
+- Private by default: nothing to switch off, because nothing is collected.
+- No profiling, location, nudges or pressure tactics. The unlock screen shows the price plainly, with no countdowns, offers or pop-ups mid-game.
+- A short data protection impact assessment (DPIA) is written before launch, recording the points above.
+
+**Player rights:** deleting the app removes everything; Settings also has Reset profile, which clears the name, avatar and solo save from the phone (not the unlock or the free-game count). The server holds nothing to hand over or delete, so a data request can be answered by explaining that, within a month, by email.
+
+**Before launch**
+
+- Privacy policy hosted alongside the existing one on jordanneil14.github.io, linked from both store listings and from Settings, with a contact email.
+- Apple privacy label and Google Play Data safety form filled in to match. Data that is only processed briefly to run a game and never stored is likely to count as "not collected" on both, but confirm against each store's definitions when filling them in.
+- Run the ICO's "Do I need to pay a data protection fee?" self-assessment. If it says yes, the fee is about £50 a year.
+- No App Tracking Transparency prompt is needed, since nothing tracks players across apps.
+
+## Tech stack and data model
 
 Recommended: an all-C# stack, so one rules-engine library runs on the phone (solo, bots, move hints) and on the server (online authority) with no second implementation to drift.
 
@@ -260,9 +302,9 @@ Recommended: an all-C# stack, so one rules-engine library runs on the phone (sol
 | Rules engine | .NET class library, pure functions, no UI | Shared by client and server; fully unit-testable |
 | Client | .NET MAUI (Blazor Hybrid or native views) with SkiaSharp for the table | Existing MAUI experience and store pipeline; SkiaSharp handles card animation at 60 fps |
 | Realtime server | ASP.NET Core + SignalR | WebSockets with reconnect built in; same language as the engine |
-| Storage | PostgreSQL (device IDs and names, stats, rooms); Redis (live game state, presence) | Cheap, well understood |
+| Storage | On the phone: profile, free-game count, solo save. On the server: Redis only, for live rooms and game state, held in memory and dropped when a room closes; no database of players | Nothing personal is kept, which keeps privacy duties small |
 | Hosting | One container service, e.g. Azure Container Apps or Fly.io | Scales to zero while small |
-| Analytics and crashes | Firebase Analytics + Crashlytics, or Sentry | Free tier covers launch |
+| Analytics | None. Crash reports come from the platforms' own reporting (Xcode Organizer, Play Console Android vitals), with no SDK in the app | No device identifiers leave the phone; no consent prompts, even for under-13s |
 
 Alternative if the table animation proves too heavy for MAUI: Unity for the client, still calling the same .NET rules library. Decide after a 1-week table-screen prototype.
 
@@ -271,10 +313,10 @@ Alternative if the table animation proves too heavy for MAUI: Unity for the clie
 - `Card { Rank, Suit }` and `Ruleset { PowerCards, Toggles, HandSize, Timer }`.
 - `GameState { Ruleset, DrawPile, PlayPile, BurnPile, Players[], CurrentPlayer, Direction, Constraint, MoveNumber, Seed }`.
 - `PlayerState { Id, Hand, FaceUp[3], FaceDown[3], IsOut, FinishPosition, IsBot }`.
-- `Move = Play(cards) | PickUp | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready`.
+- `Move = Play(cards) | PickUp | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
 - Engine API: `LegalMoves(state, player)`, `Apply(state, move) → state + events`, `ViewFor(state, player)`.
 
-**Analytics events:** `game_start` (mode, ruleset, players), `game_end` (position, duration, moves), `pile_pickup` (size), `rule_toggled`, `room_created`, `invite_sent`, `invite_opened`, `purchase`, `ad_shown`. These cover the success metrics and show which house rules people actually use.
+**Server counts:** the server keeps daily totals only: rooms opened, games finished, and how often each house rule is switched on (from v1.1). Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.
 
 ## Roadmap, risks and open questions
 
@@ -288,7 +330,7 @@ Gates are go/no-go checks: if the soft launch misses 15% day-7 retention, the ne
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Stores flag "Oh Sheet!" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; keep a clean-language toggle for in-game text |
+| Stores flag "Oh Sheet!" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; all in-game text is clean for every player, with no swearing or near-swearing in bot lines, emotes or messages |
 | Empty public lobbies at launch | High: public rooms feel dead | Launch with private rooms and bots only; add public rooms after the gate |
 | House-rule combinations create broken states | Medium | Property-based tests over random rulesets and seeds; disallow known-bad combos |
 | MAUI animation performance on low-end Android | Medium | 1-week table prototype on a budget device before committing |
@@ -298,3 +340,4 @@ Gates are go/no-go checks: if the soft launch misses 15% day-7 retention, the ne
 
 - [ ] MAUI or Unity for the client, decided after the prototype.
 - [ ] UK-only soft launch first, or UK, Ireland, Australia and New Zealand together?
+- [ ] Moderation for public rooms (reporting and blocking players), to be specified with public rooms before they ship.
