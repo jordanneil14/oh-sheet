@@ -1,10 +1,10 @@
-# Pocket Sheethead — Product Spec
+# Oh Sheet! — Product Spec
 
 Nov 29, 2026 · @Jordan
 
 ## Overview
 
-Pocket Sheethead is a portrait-first, one-handed mobile take on the pub/hostel card game Shithead (also played as Palace or Karma): fast 3–5 minute rounds against AI or friends, with the house rules people actually argue about made into settings.
+Oh Sheet! is a portrait-first, one-handed mobile take on the pub/hostel card game Shithead (also played as Palace or Karma): fast 3–5 minute rounds against AI or friends, with the house rules people actually argue about made into settings.
 
 **Why it can win:** almost everyone who knows the game learned it with friends, and each group plays slightly different rules. Existing apps lock one ruleset, look dated, or bury play under ads. The pitch is "your rules, your mates, no faff".
 
@@ -288,7 +288,7 @@ Gates are go/no-go checks: if the soft launch misses 15% day-7 retention, the ne
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Stores flag "Sheethead" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; keep a clean-language toggle for in-game text |
+| Stores flag "Oh Sheet!" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; keep a clean-language toggle for in-game text |
 | Empty public lobbies at launch | High: public rooms feel dead | Launch with private rooms and bots only; add public rooms after the gate |
 | House-rule combinations create broken states | Medium | Property-based tests over random rulesets and seeds; disallow known-bad combos |
 | MAUI animation performance on low-end Android | Medium | 1-week table prototype on a budget device before committing |
