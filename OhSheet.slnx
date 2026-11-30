@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OhSheet.Engine/OhSheet.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OhSheet.Engine.Tests/OhSheet.Engine.Tests.csproj" />
+  </Folder>
+</Solution>
