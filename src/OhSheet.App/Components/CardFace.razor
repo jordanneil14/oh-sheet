@@ -21,7 +21,7 @@
     [Parameter, EditorRequired] public Card Value { get; set; }
 
     /// <summary>Power cards: 2 (reset), 7 (skip), 8 (invisible) and 10 (burn).</summary>
-    public static bool IsPower(Card c) => CardRules.PlaysOnAnything(c.Rank) || c.Rank == Rank.Seven;
+    public static bool IsPower(Card c) => CardRules.PlaysOnAnything(c.Rank);
 
     /// <summary>Extra classes for a card: red suits.</summary>
     public static string Classes(Card c) => c.IsRed ? " red" : "";

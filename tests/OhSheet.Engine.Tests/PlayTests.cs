@@ -155,6 +155,16 @@ public class PowerCardTests
     }
 
     [Fact]
+    public void A_seven_goes_on_anything_and_the_next_player_must_beat_it()
+    {
+        var g = Playing(["7S 4C", "9H", "6D 8D"], pile: "KH").Do(0, P("7S"));
+
+        Assert.Equal(C("7S"), g.PlayPile[^1]);
+        Assert.Equal(2, g.Current);                 // the 9H player is skipped
+        g.Refused(2, P("6D"));                      // a 6 can't go on the 7
+    }
+
+    [Fact]
     public void A_seven_in_a_two_player_game_means_going_again()
     {
         var g = Playing(["7S 4C", "9H"]).Do(0, P("7S"));

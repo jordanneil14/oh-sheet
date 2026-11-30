@@ -88,8 +88,8 @@ public sealed record GameState(
 
 public static class CardRules
 {
-    /// <summary>2s, 8s and 10s can go on anything.</summary>
-    public static bool PlaysOnAnything(Rank rank) => rank is Rank.Two or Rank.Eight or Rank.Ten;
+    /// <summary>The power cards, 2s, 7s, 8s and 10s, can go on anything.</summary>
+    public static bool PlaysOnAnything(Rank rank) => rank is Rank.Two or Rank.Seven or Rank.Eight or Rank.Ten;
 
     public const int BurnRunLength = 4;
 }

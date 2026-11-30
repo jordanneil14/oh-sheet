@@ -103,14 +103,15 @@ public class ChooseFaceUpTests
     }
 
     [Fact]
-    public void A_seven_counts_as_a_lowest_card()
+    public void A_seven_does_not_count_as_a_lowest_card()
     {
+        // Like 2s, 8s and 10s, a 7 goes on anything, so it's left out when finding who starts.
         var g = Choosing(["7S 9S QS KS KH KD", "2C 8C 10C AC AH QH"]);
         g = Place(g, 0, "KS KH KD").Do(0, new Ready());
         g = Place(g, 1, "AC AH QH").Do(1, new Ready());
 
         Assert.Equal(0, g.Current);
-        Assert.Equal(Rank.Seven, g.OpeningRank);
+        Assert.Equal(Rank.Nine, g.OpeningRank);
     }
 
     [Fact]

@@ -44,7 +44,7 @@ The goal is to get rid of every card; the last player still holding cards is the
 1. One 52-card deck, always, for 2–5 players. Five is the most a table seats.
 2. Each player is dealt 3 face-down cards (blind), then 6 to hand.
 3. Choosing face-up cards: each player must put 3 of their 6 face up on their face-down cards, keeping 3 in hand. Placed cards can be taken back and changed until the player taps Ready, which only works with exactly 3 placed. A 30-second timer applies online.
-4. The player holding the lowest card in hand starts and must play it. 2s, 8s and 10s don't count, since they can be played on anything; a 7 does. If two or more players share the lowest card, the first of them clockwise from the dealer starts.
+4. The player holding the lowest card in hand starts and must play it. 2s, 7s, 8s and 10s don't count, since they can be played on anything. If two or more players share the lowest card, the first of them clockwise from the dealer starts.
 
 **A turn**
 
@@ -63,7 +63,7 @@ The goal is to get rid of every card; the last player still holding cards is the
 | Card | Effect | Can be played on |
 | --- | --- | --- |
 | 2 | Reset: pile restarts as if empty; play moves to the next player, who may play anything | Anything |
-| 7 | Skip: the next player misses a go | 6 or lower, or another 7 |
+| 7 | Skip: the next player misses a go | Anything |
 | 8 | Invisible: next player plays on the card beneath | Anything |
 | 10 | Burn: pile is removed from play; same player goes again | Anything |
 | Four of a kind | Burns the pile, even across several players' turns; the player who completed it goes again | — |
@@ -202,8 +202,8 @@ MVP ships Easy bots only; Normal and Hard follow in v1.1. The New Game screen al
 
 | Level | Behaviour | Target win rate vs average human |
 | --- | --- | --- |
-| Easy | Plays every card it holds of the lowest legal rank in one go, from its hand or its face-up cards; never saves power cards: a 2, 8 or 10 goes as soon as it is the lowest card it can play; with an empty hand and no legal face-up card, takes its lowest face-up card(s) into its hand rather than picking up; picks its 3 face-up cards at random | 25% |
-| Normal | Saves 2s, 8s and 10s for when it would otherwise pick up; plays every card of a rank together to thin its hand; puts its 2s, 8s, 10s and highest cards face up and keeps its low cards in hand | 45% |
+| Easy | Plays every card it holds of the lowest legal rank in one go, from its hand or its face-up cards; never saves power cards: a 2, 7, 8 or 10 goes as soon as it is the lowest card it can play; with an empty hand and no legal face-up card, takes its lowest face-up card(s) into its hand rather than picking up; picks its 3 face-up cards at random | 25% |
+| Normal | Saves 2s, 7s, 8s and 10s for when it would otherwise pick up; plays every card of a rank together to thin its hand; puts its 2s, 7s, 8s, 10s and highest cards face up and keeps its low cards in hand | 45% |
 | Hard | Chooses face-up cards like Normal, then weighs each playable rank instead of taking the lowest. When the next player is close to going out (3 or fewer cards, or already on their table cards) it skips them with a 7, plays a rank their face-up cards can't beat, and spends a 10 to burn; it completes four of a kind whenever it can. No card counting | 60% |
 
 **Heuristics, scored per legal move**

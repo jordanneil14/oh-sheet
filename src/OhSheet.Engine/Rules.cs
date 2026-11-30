@@ -126,8 +126,8 @@ public static class Rules
         state = state with { Players = state.Players.SetItem(player, ps with { IsReady = true }) };
         if (!state.Players.All(p => p.IsReady)) return Accept(state, []);
 
-        // Everyone is ready: the player holding the lowest card in hand starts and must play it. 2s, 8s and 10s
-        // don't count (they go on anything); a 7 does. Ties go to the first of them clockwise from the dealer.
+        // Everyone is ready: the player holding the lowest card in hand starts and must play it. 2s, 7s, 8s and 10s
+        // don't count (they go on anything). Ties go to the first of them clockwise from the dealer.
         Rank? lowest = null;
         var starter = (state.Dealer + 1) % state.PlayerCount;
         for (var i = 0; i < state.PlayerCount; i++)
