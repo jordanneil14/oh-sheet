@@ -84,7 +84,10 @@ public sealed class PrivateRoom
 
     private static int AppVersion => RoomProtocol.Version;
 
-    private Hello NewHello() => new(profile.Name ?? "Player", profile.Look.Encode(), Guid.NewGuid().ToString("N"));
+    /// <summary>This phone's name as others see it: a profile saved before the name filter can't slip a rude one through.</summary>
+    private string MyName => Profile.CheckName(profile.Name) is null ? profile.Name!.Trim() : NameFilter.Replacement;
+
+    private Hello NewHello() => new(MyName, profile.Look.Encode(), Guid.NewGuid().ToString("N"));
 
     // ---------- hosting ----------
 
@@ -130,6 +133,8 @@ public sealed class PrivateRoom
     private void Welcome(string connection, Hello hello)
     {
         if (Me != Role.Host || string.IsNullOrWhiteSpace(hello.Token) || hello.Token == _myHello?.Token) return;
+        // Checked here too, so an old or modified app can't show a rude name (or an email or phone number) to others.
+        if (Profile.CheckName(hello.Name) is not null) hello = hello with { Name = NameFilter.Replacement };
         var seat = _game?.SeatOf(hello.Token) ?? -1;
 
         var existing = _guests.FindIndex(g => g.Hello.Token == hello.Token);
@@ -292,7 +297,7 @@ public sealed class PrivateRoom
         Playing = Table.InProgress;
         Seats =
         [
-            new LobbySeat(profile.Name ?? "Host", profile.Look.Encode(), IsHost: true),
+            new LobbySeat(MyName, profile.Look.Encode(), IsHost: true),
             .. _guests.Select(g => new LobbySeat(g.Hello.Name, g.Hello.Look, IsHost: false)),
             .. _bots.Select(b => new LobbySeat(b.Name, b.Look.Encode(), IsHost: false, IsBot: true)),
         ];

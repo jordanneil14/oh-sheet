@@ -36,8 +36,7 @@ public sealed partial class Profile
         if (name.Length > 16) return "Use 16 characters or fewer.";
         if (EmailLike().IsMatch(name)) return "Names can't include an email address.";
         if (PhoneLike().IsMatch(name)) return "Names can't include a phone number.";
-        var squashed = new string(name.ToLowerInvariant().Where(char.IsLetter).ToArray());
-        if (Blocked.Any(squashed.Contains)) return "Please choose a different name.";
+        if (OhSheet.Rooms.NameFilter.IsRude(name)) return "Please choose a different name.";
         return null;
     }
 
@@ -46,8 +45,4 @@ public sealed partial class Profile
 
     [GeneratedRegex(@"(\d[\s\-]*){6,}")]
     private static partial Regex PhoneLike();
-
-    // A starter list; the real filter needs a maintained word list before launch.
-    private static readonly string[] Blocked =
-        ["fuck", "shit", "cunt", "bitch", "bastard", "wank", "twat", "piss", "dick", "cock", "pussy", "slut", "whore", "nigg", "fag", "retard", "arse", "bollock"];
 }

@@ -240,7 +240,7 @@ Online games run on the host's phone: it holds the deck and every hidden card an
 
 **Social plumbing:** room invites are deep links (`/join/ABCD`) that open the app or the store; push notifications for invites only.
 
-**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique) and an avatar they build from hair style, hair colour, skin colour, facial hair and T-shirt colour, drawn like Pocket Gaffer's player avatars (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar pass through the relay to the other phones in the room for each game, and the host's phone gives each player a temporary token that lets them rejoin after a disconnect. The relay stores nothing about a player.
+**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique; the host's phone checks every guest's name again and shows a rude one as "Player") and an avatar they build from hair style, hair colour, skin colour, facial hair and T-shirt colour, drawn like Pocket Gaffer's player avatars (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar pass through the relay to the other phones in the room for each game, and the host's phone gives each player a temporary token that lets them rejoin after a disconnect. The relay stores nothing about a player.
 
 ## Social and monetisation
 
