@@ -273,7 +273,7 @@ The game collects as little as it can: nothing about a player is stored anywhere
 | Online game in progress | The host's phone (saved), the backup host's phone (in memory) | Until the game ends |
 | Rejoin token | The host's phone, in memory | Until the room closes |
 | IP address | Seen by the relay while connected, as any online service is | Not written to logs or storage |
-| Daily totals (rooms opened, games finished) | Relay | Kept; hold no player data |
+| Daily totals (rooms opened, games finished) | Relay, in memory | 30 days; hold no player data |
 | Purchase | App Store or Google Play; the app only checks the unlock | Managed by the store |
 
 **What is never collected:** accounts, emails, real names, photos, contacts, location, advertising IDs, analytics or tracking of any kind. The name prompt suggests a nickname ("Use a nickname, not your real name"), and the name filter blocks anything that looks like an email address or phone number.
