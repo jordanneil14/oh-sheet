@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OhSheet.Engine;
+using OhSheet.Engine.Bots;
 
 namespace OhSheet.App.Services;
 
@@ -10,11 +11,11 @@ namespace OhSheet.App.Services;
 /// </summary>
 public sealed record Hello(string Name, string Look, string Token);
 
-/// <summary>One seat in the lobby, as the host sends it to everyone.</summary>
-public sealed record LobbySeat(string Name, string Look, bool IsHost);
+/// <summary>One seat in the lobby, as the host sends it to everyone. Bots are added by the host and run on their phone.</summary>
+public sealed record LobbySeat(string Name, string Look, bool IsHost, bool IsBot = false);
 
-/// <summary>The lobby as the host sees it, sent to every guest whenever it changes.</summary>
-public sealed record LobbyView(List<LobbySeat> Seats);
+/// <summary>The lobby as the host sees it, sent to every guest whenever it changes, with how hard the bots play.</summary>
+public sealed record LobbyView(List<LobbySeat> Seats, Difficulty Difficulty = Difficulty.Easy);
 
 /// <summary>
 /// Messages between phones in a room. The relay passes them through as strings and never reads them; the host's phone

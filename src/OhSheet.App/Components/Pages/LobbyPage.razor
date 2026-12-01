@@ -46,18 +46,56 @@
                     <span>Players</span>
                     <span class="muted">@Room.Seats.Count of @PrivateRoom.MaxPlayers</span>
                 </div>
+                @{ var botIndex = 0; }
                 @foreach (var seat in Room.Seats)
                 {
+                    var index = seat.IsBot ? botIndex++ : -1;
                     <div class="bot-row">
                         <span class="avatar has-svg"><Avatar Look="@AvatarLook.Decode(seat.Look)" Size="40" Title="@seat.Name" /></span>
                         <span class="name">@seat.Name</span>
                         @if (seat.IsHost) { <span class="host-badge">Host</span> }
+                        @if (seat.IsBot)
+                        {
+                            <span class="bot-badge">Bot</span>
+                            @if (IsHost)
+                            {
+                                <button class="icon-btn" aria-label="@($"New name and look instead of {seat.Name}")" title="New name and look" @onclick="() => Room.RefreshBot(index)">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+                                </button>
+                                <button class="icon-btn" aria-label="@($"Remove {seat.Name}")" title="Remove" @onclick="() => Room.RemoveBot(index)">✕</button>
+                            }
+                        }
                     </div>
+                }
+                @if (Room.CanAddBot)
+                {
+                    <button class="add-bot" @onclick="Room.AddBot"><span aria-hidden="true">+</span> Add a bot</button>
                 }
             </section>
 
-            @if (Room.Me == PrivateRoom.Role.Host)
+            @if (Room.Seats.Any(s => s.IsBot))
             {
+                @if (IsHost)
+                {
+                    @* One difficulty for every bot in the room, remembered for the next room. *@
+                    <div class="picker" role="group" aria-label="Bot difficulty">
+                        <span>Difficulty</span>
+                        @foreach (var (level, label) in Levels)
+                        {
+                            var choice = level;
+                            <button aria-pressed="@(Room.BotDifficulty == choice ? "true" : "false")" @onclick="() => Room.SetBotDifficulty(choice)">@label</button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="muted lobby-note">Bots: @Levels.First(l => l.Level == Room.BotDifficulty).Label</p>
+                }
+            }
+
+            @if (IsHost)
+            {
+                @if (Room.Seats.Any(s => s.IsBot)) { <p class="muted lobby-note">Friends who join take a bot's seat when the room is full.</p> }
                 <p class="muted lobby-note">Keep Oh Sheet! open while you host: the game runs on your phone.</p>
                 @* Step 1 of private rooms is the lobby only; dealing a game here comes next. *@
                 <button class="btn btn-primary btn-block" disabled>Deal (coming soon)</button>
@@ -79,8 +117,12 @@
 </main>
 
 @code {
+    private static readonly (Difficulty Level, string Label)[] Levels =
+        [(Difficulty.Easy, "Easy"), (Difficulty.Normal, "Medium"), (Difficulty.Hard, "Hard")];
     private bool opening;
     private string? openError;
+
+    private bool IsHost => Room.Me == PrivateRoom.Role.Host;
 
     protected override async Task OnInitializedAsync()
     {

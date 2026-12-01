@@ -1,16 +1,18 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.SignalR.Client;
+using OhSheet.Engine.Bots;
 
 namespace OhSheet.App.Services;
 
 /// <summary>
 /// A private room, from this phone's side: either hosting it or a guest in it. The relay only joins phones by room
 /// code and passes messages; the host's phone keeps the list of players and sends the lobby to everyone.
-/// Step 1 of private rooms: the lobby only. Dealing a game in the room comes next.
+/// The host can add bots to fill seats. Dealing a game in the room comes next.
 /// </summary>
-public sealed class PrivateRoom(Profile profile, RelayAddress relay)
+public sealed class PrivateRoom(Profile profile, RelayAddress relay, SoloGame solo)
 {
     public const int MaxPlayers = 5;
+    private const string DifficultyKey = "room.difficulty";
 
     public enum Role { None, Host, Guest }
 
@@ -19,10 +21,15 @@ public sealed class PrivateRoom(Profile profile, RelayAddress relay)
     private Hello? _myHello;
     // Host only: the guests by their current connection, in the order they joined.
     private readonly List<(string Connection, Hello Hello)> _guests = [];
+    // Host only: the bots the host added. They sit after the real players and run on the host's phone.
+    private readonly List<Seat> _bots = [];
 
     public Role Me { get; private set; }
     public string? Code { get; private set; }
     public IReadOnlyList<LobbySeat> Seats { get; private set; } = [];
+    /// <summary>How hard the room's bots play: chosen by the host, shown to guests.</summary>
+    public Difficulty BotDifficulty { get; private set; } = Difficulty.Easy;
+    public bool CanAddBot => Me == Role.Host && Seats.Count < MaxPlayers;
     /// <summary>A line for the top of the lobby when something is wrong ("Reconnecting…"); null when all is well.</summary>
     public string? Status { get; private set; }
     /// <summary>Set when the room has ended for this phone (closed by the host, timed out, or full).</summary>
@@ -49,6 +56,7 @@ public sealed class PrivateRoom(Profile profile, RelayAddress relay)
             Me = Role.Host;
             Code = result.Code;
             _hostKey = result.HostKey;
+            BotDifficulty = Enum.TryParse<Difficulty>(Preferences.Default.Get(DifficultyKey, ""), out var level) ? level : Difficulty.Easy;
             ClosedReason = null;
             Status = null;
             PublishLobby();
@@ -77,9 +85,49 @@ public sealed class PrivateRoom(Profile profile, RelayAddress relay)
             _ = _connection?.InvokeAsync("Remove", connection, "That room is full (5 players).");
             return;
         }
-        else _guests.Add((connection, hello));
+        else
+        {
+            // A real player always gets a seat over a bot: with the table full, the last bot added makes way.
+            if (1 + _guests.Count + _bots.Count >= MaxPlayers) _bots.RemoveAt(_bots.Count - 1);
+            _guests.Add((connection, hello));
+        }
         PublishLobby();
     }
+
+    // ---------- bots (host only) ----------
+
+    public void AddBot()
+    {
+        if (!CanAddBot) return;
+        _bots.Add(solo.NewBot(TakenNames()));
+        PublishLobby();
+    }
+
+    /// <summary>Removes the bot at <paramref name="index"/> among the room's bots (not among all seats).</summary>
+    public void RemoveBot(int index)
+    {
+        if (Me != Role.Host || index < 0 || index >= _bots.Count) return;
+        _bots.RemoveAt(index);
+        PublishLobby();
+    }
+
+    /// <summary>Gives a bot a new name and look.</summary>
+    public void RefreshBot(int index)
+    {
+        if (Me != Role.Host || index < 0 || index >= _bots.Count) return;
+        _bots[index] = solo.NewBot(TakenNames());   // its old name counts as taken, so it changes
+        PublishLobby();
+    }
+
+    public void SetBotDifficulty(Difficulty level)
+    {
+        if (Me != Role.Host) return;
+        BotDifficulty = level;
+        Preferences.Default.Set(DifficultyKey, level.ToString());
+        PublishLobby();
+    }
+
+    private IEnumerable<string> TakenNames() => _guests.Select(g => g.Hello.Name).Concat(_bots.Select(b => b.Name));
 
     private void OnPlayerLeft(string connection)
     {
@@ -87,17 +135,18 @@ public sealed class PrivateRoom(Profile profile, RelayAddress relay)
         if (_guests.RemoveAll(g => g.Connection == connection) > 0) PublishLobby();
     }
 
-    /// <summary>The host's lobby: the host first, then guests in the order they joined. Sent to every guest.</summary>
+    /// <summary>The host's lobby: the host first, then guests in the order they joined, then bots. Sent to every guest.</summary>
     private void PublishLobby()
     {
         Seats =
         [
             new LobbySeat(profile.Name ?? "Host", profile.Look.Encode(), IsHost: true),
             .. _guests.Select(g => new LobbySeat(g.Hello.Name, g.Hello.Look, IsHost: false)),
+            .. _bots.Select(b => new LobbySeat(b.Name, b.Look.Encode(), IsHost: false, IsBot: true)),
         ];
         Changed?.Invoke();
         if (_connection is { State: HubConnectionState.Connected } c)
-            _ = c.InvokeAsync("ToEveryone", RoomMessage.ForLobby(new LobbyView([.. Seats])).ToJson());
+            _ = c.InvokeAsync("ToEveryone", RoomMessage.ForLobby(new LobbyView([.. Seats], BotDifficulty)).ToJson());
     }
 
     // ---------- joining ----------
@@ -135,6 +184,7 @@ public sealed class PrivateRoom(Profile profile, RelayAddress relay)
         if (message is { Type: RoomMessage.LobbyType, Lobby: { } lobby })
         {
             Seats = lobby.Seats;
+            BotDifficulty = lobby.Difficulty;
             Status = null;
             Changed?.Invoke();
         }
@@ -234,6 +284,7 @@ public sealed class PrivateRoom(Profile profile, RelayAddress relay)
             _hostKey = null;
             _myHello = null;
             _guests.Clear();
+            _bots.Clear();
             Seats = [];
             Status = null;
             ClosedReason = null;

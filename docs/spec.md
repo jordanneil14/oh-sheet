@@ -114,14 +114,14 @@ The game has two modes and no others, both at MVP. There are no public rooms, no
 | Mode | Players | Network | Release |
 | --- | --- | --- | --- |
 | Solo vs AI | 1 human + 1–4 bots | Offline | MVP |
-| Private room | 2–5, invite by link or 4-letter code; empty seats filled by bots | Online | MVP |
+| Private room | 1–5 people plus bots (2–5 at the table), invite by link or 4-letter code; the host adds bots to fill seats | Online | MVP |
 
 **Session rules**
 
 - A private room persists after a game ends so the group can rematch in one tap; the loser deals next.
 - A disconnected player gets 60 seconds to return, then a bot plays for them; they can rejoin and take the seat back.
 - A player who runs out of turn time has that turn played for them by a bot, however many times it happens; they are never kicked for it and take back control by acting on their next turn.
-- A player can join a room while a game is in progress. They watch from a waiting seat and are dealt in at the next game, taking a bot's seat if the table is full.
+- A player can join a room while a game is in progress. They watch from a waiting seat and are dealt in at the next game, taking a bot's seat if the table is full, the same as joining a full lobby.
 - Hosts can kick players. From v1.1 they can also change rules between games, never mid-game.
 - The player who creates the room is the host, and the game runs on their phone (see Multiplayer). The lobby tells them to keep the app open while they host.
 - If the host's app goes to the background (a call, a locked screen), the game pauses for everyone with a banner such as "Waiting for Sam, the host…" and carries on when they return. The host's phone saves the game after every move, so even a killed app picks up where it left off when the host reopens it.
@@ -136,7 +136,7 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 **Screen list**
 
 1. Home: Play vs bots, Private room, Join with code, profile and settings. Until the game is unlocked, Home also shows the free games left and an Unlock for £0.99 button.
-2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready. The host also sees "Keep Oh Sheet! open while you host: the game runs on your phone".
+2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready. The host can add bots (Add a bot, with refresh and remove on each, like New Game) and pick one difficulty for all of them, remembered for the next room; bots show a Bot badge and guests see the difficulty. A friend who joins a full room takes the last bot's seat. The host also sees "Keep Oh Sheet! open while you host: the game runs on your phone".
 3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message says how many are left ("Choose 1 more to put face up", short enough for two lines between the side seats), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose. Bots put their face-up cards down where you can watch: one card at a time, a random bot each time, about half a second apart.
 4. Table: the main game screen (below).
 5. Results: finishing order with the loser last, headed "Oh Sheet! You're the loser" when it's you (or "Oh Sheet! Cal's the loser" for someone else); Rematch and Leave.

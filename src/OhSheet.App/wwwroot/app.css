@@ -90,6 +90,7 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .room-code .label { color: var(--muted); font-size: 13px; }
 .room-code .code { font-size: 2.6rem; font-weight: 700; letter-spacing: .3em; padding-left: .3em; color: var(--gold); font-variant-numeric: tabular-nums; }
 .host-badge { flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: var(--ink); }
+.bot-badge { flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .lobby-status { margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(239, 189, 74, .15); color: var(--gold); font-size: 14px; text-align: center; }
 .lobby-note { margin: 0; text-align: center; font-size: 14px; }
 .join-form { display: flex; flex-direction: column; gap: .75rem; }
