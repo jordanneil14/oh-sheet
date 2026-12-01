@@ -1,6 +1,8 @@
 @page "/table"
+@page "/room/table"
 @implements IDisposable
-@inject SoloGame Game
+@inject SoloGame Solo
+@inject PrivateRoom Room
 @inject Unlock Unlock
 @inject IJSRuntime JS
 @inject NavigationManager Nav
@@ -27,7 +29,7 @@
                 var position = S.FinishOrder.IndexOf(seat);
                 <div class="seat @(S.Current == seat && S.Phase == Phase.Playing ? "current" : "") @(S.IsOut(seat) ? "out" : "")" style="@SpotStyle(spot)">
                     <div class="who">
-                        <span class="avatar has-svg"><Avatar Look="@info.Look" Size="38" Title="@info.Name" /><span class="badge">BOT</span></span>
+                        <span class="avatar has-svg"><Avatar Look="@info.Look" Size="38" Title="@info.Name" />@if (info.IsBot) { <span class="badge">BOT</span> }</span>
                         <span class="name">@info.Name</span>
                     </div>
                     <span class="count @(Game.Thinking == seat ? "thinking" : "")">@SeatStatus(seat)</span>
@@ -185,8 +187,33 @@
                             </li>
                         }
                     </ol>
-                    <button class="btn" @onclick="Rematch">Rematch</button>
-                    <button class="btn-ghost" @onclick="Leave">Leave</button>
+                    @if (!online)
+                    {
+                        <button class="btn" @onclick="Rematch">Rematch</button>
+                        <button class="btn-ghost" @onclick="Leave">Leave</button>
+                    }
+                    else if (IsHost)
+                    {
+                        @* Deals again to whoever is in the room now, bots included. *@
+                        <button class="btn" disabled="@(!Room.CanDeal)" @onclick="Rematch">Rematch</button>
+                        <button class="btn-ghost" @onclick="Leave">Back to the room</button>
+                    }
+                    else
+                    {
+                        <p class="muted" style="margin:0">Waiting for the host to deal again</p>
+                        <button class="btn-ghost" @onclick="Leave">Back to the room</button>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (online && Room.ClosedReason is { } closed)
+        {
+            <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="closedTitle">
+                <div class="panel">
+                    <h2 id="closedTitle">Room closed</h2>
+                    <p class="muted" style="margin:0">@closed</p>
+                    <button class="btn" @onclick="LeaveClosedRoom">Back to Home</button>
                 </div>
             </div>
         }
@@ -202,9 +229,20 @@
     private bool showSettings;
     private DateTime lastPileTap;
 
+    /// <summary>A game in a private room ("/room/table"), run by the host's phone; otherwise a solo game.</summary>
+    private bool online;
+    private ITable Game => online ? Room.Table : Solo;
+    private bool IsHost => Room.Me == PrivateRoom.Role.Host;
+
     protected override void OnInitialized()
     {
-        if (Game.State is null && !Game.TryResume()) { Nav.NavigateTo(""); return; }
+        online = Nav.ToBaseRelativePath(Nav.Uri).StartsWith("room/", StringComparison.OrdinalIgnoreCase);
+        if (online)
+        {
+            if (Room.Table.View is null) { Nav.NavigateTo(Room.InRoom ? "room" : ""); return; }
+            Room.Changed += OnGameChanged;   // the room closing shows over the table
+        }
+        else if (Solo.State is null && !Solo.TryResume()) { Nav.NavigateTo(""); return; }
         Game.Changed += OnGameChanged;
     }
 
@@ -286,25 +324,37 @@
         else lastPileTap = now;
     }
 
-    /// <summary>Leaving mid-game forfeits it (you're the loser), then goes back to the start screen.</summary>
+    /// <summary>
+    /// Leaving mid-game forfeits it (you're the loser). Solo, that goes back to the start screen; online, back to the
+    /// room's lobby, still in the room.
+    /// </summary>
     private void LeaveGame()
     {
         askLeave = false;
         Game.Try(new Forfeit());
-        Game.Leave();
+        if (online) { Nav.NavigateTo("room"); return; }
+        Solo.Leave();
         Nav.NavigateTo("");
     }
 
     private void Rematch()
     {
-        if (!Unlock.CanStartGame) { Game.Leave(); Nav.NavigateTo("unlock"); return; }
         selected.Clear();
-        Game.Rematch();
+        if (online) { Room.Deal(); return; }   // the host deals again to everyone in the room; the loser deals
+        if (!Unlock.CanStartGame) { Solo.Leave(); Nav.NavigateTo("unlock"); return; }
+        Solo.Rematch();
     }
 
     private void Leave()
     {
-        Game.Leave();
+        if (online) { Nav.NavigateTo(Room.InRoom ? "room" : ""); return; }
+        Solo.Leave();
+        Nav.NavigateTo("");
+    }
+
+    private async Task LeaveClosedRoom()
+    {
+        await Room.LeaveAsync();
         Nav.NavigateTo("");
     }
 
@@ -461,6 +511,7 @@
     public void Dispose()
     {
         Game.Changed -= OnGameChanged;
+        Room.Changed -= OnGameChanged;
         self?.Dispose();
     }
 }

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What phones in a private room say to each other, and the game as the host's phone runs it. No MAUI here, so
+       the relay tests can play whole games through it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OhSheet.Engine\OhSheet.Engine.csproj" />
+  </ItemGroup>
+</Project>

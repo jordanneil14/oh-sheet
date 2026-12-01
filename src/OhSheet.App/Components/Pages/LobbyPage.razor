@@ -97,8 +97,8 @@
             {
                 @if (Room.Seats.Any(s => s.IsBot)) { <p class="muted lobby-note">Friends who join take a bot's seat when the room is full.</p> }
                 <p class="muted lobby-note">Keep Oh Sheet! open while you host: the game runs on your phone.</p>
-                @* Step 1 of private rooms is the lobby only; dealing a game here comes next. *@
-                <button class="btn btn-primary btn-block" disabled>Deal (coming soon)</button>
+                @* Deals to everyone here, bots included: at least 2 at the table. *@
+                <button class="btn btn-primary btn-block" disabled="@(!Room.CanDeal)" @onclick="Deal">@(Room.Seats.Count < Rules.MinPlayers ? "Deal (add a bot or invite a friend)" : "Deal")</button>
             }
             else
             {
@@ -126,6 +126,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        seenGame = Room.Table.Number;
         Room.Changed += OnRoomChanged;
         // "/host" opens a new room unless this phone is already hosting one.
         if (Nav.Uri.EndsWith("/host", StringComparison.OrdinalIgnoreCase) && Room.Me != PrivateRoom.Role.Host)
@@ -141,7 +142,20 @@
         opening = false;
     }
 
-    private void OnRoomChanged() => InvokeAsync(StateHasChanged);
+    // The last game this page knew about. When the host deals a new one, guests go straight to the table.
+    private int seenGame;
+
+    private void OnRoomChanged() => InvokeAsync(() =>
+    {
+        if (Room.Table.Number > seenGame && Room.Table.InProgress) { Nav.NavigateTo("room/table"); return; }
+        StateHasChanged();
+    });
+
+    private void Deal()
+    {
+        Room.Deal();
+        if (Room.Table.InProgress) Nav.NavigateTo("room/table");
+    }
 
     private Task Share() => Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new ShareTextRequest
     {

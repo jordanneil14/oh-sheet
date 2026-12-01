@@ -217,10 +217,10 @@ Online games run on the host's phone: it holds the deck and every hidden card an
 
 **How a move flows**
 
-1. A player's phone sends an intent (`play [7♠, 7♥]` or `pick_up`) with the game's move number, through the relay to the host's phone. The host's own moves skip this step.
+1. A player's phone sends an intent (`play [7♠, 7♥]` or `pick_up`) through the relay to the host's phone. The host's own moves skip this step.
 2. The host's phone validates it with the shared rules engine against the room's ruleset.
-3. It applies it, increments the move number and sends each player their own view through the relay: their hand in full, everyone else's as counts, face-up cards to all, blind cards to nobody until flipped.
-4. A rejected or stale intent gets the current view back; the player's phone rolls back its optimistic animation.
+3. It applies it and sends each player their own view through the relay, with what just happened (for the banner) and an update number: their hand in full, everyone else's as counts, face-up cards to all, blind cards to nobody until flipped. Each phone writes its own banner from these, so it says "You" for that player. A phone drops an update that a newer one has overtaken.
+4. A rejected intent gets the reason back, shown to that player only as a toast. Phones don't move cards until the host's view arrives, so there is nothing to roll back.
 
 **Reliability**
 
@@ -300,6 +300,7 @@ Recommended: an all-C# stack. One rules-engine library runs on every phone, for 
 | Layer | Choice | Why |
 | --- | --- | --- |
 | Rules engine | .NET class library, pure functions, no UI | Runs solo and hosted games alike; fully unit-testable |
+| Rooms | .NET class library on top of the engine: the room messages and the host's game (bots, moves, sending each player their view), no UI | The relay tests play whole online games through it, host, guests and bots |
 | Client | .NET MAUI (Blazor Hybrid or native views) with SkiaSharp for the table | Existing MAUI experience and store pipeline; SkiaSharp handles card animation at 60 fps |
 | Relay | ASP.NET Core + SignalR hub that maps room codes to connections and forwards messages, nothing more | WebSockets with reconnect built in; same language as the app |
 | Storage | On the phone: profile, free-game count, solo save, and the host's online game. On the relay: only which connections are in which room, in memory; no database and no Redis | Nothing personal is kept, which keeps privacy duties small |

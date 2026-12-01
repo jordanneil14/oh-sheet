@@ -1,6 +1,7 @@
 using System.Text.Json;
 using OhSheet.Engine;
 using OhSheet.Engine.Bots;
+using OhSheet.Rooms;
 
 namespace OhSheet.App.Services;
 
@@ -12,7 +13,7 @@ public sealed record Seat(string Name, AvatarLook Look, bool IsBot);
 /// with a short "thinking" pause, writes the banner text, and saves after every move so a killed app resumes where it
 /// left off.
 /// </summary>
-public sealed class SoloGame(Profile profile, Unlock unlock)
+public sealed class SoloGame(Profile profile, Unlock unlock) : ITable
 {
     private static readonly string[] BotNames =
         ["Ash", "Bea", "Cal", "Dee", "Eli", "Fin", "Gus", "Ivy", "Jo", "Kit", "Max", "Ned", "Pip", "Rae", "Sam", "Tia"];
@@ -87,7 +88,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         unlock.RecordGameDealt();
         Thinking = null;
         State = Rules.NewGame(Seats.Count, dealer, _rng);
-        Banner = ChoosingBanner();
+        Banner = TableText.Choosing(View!);
         Save();
         Changed?.Invoke();
         PlaceBotCards();
@@ -142,7 +143,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
             State = saved.State;
             Seats = saved.Seats;
             UseBots(saved.Difficulty);
-            Banner = State.Phase == Phase.ChoosingFaceUp ? ChoosingBanner() : TurnBanner(null);
+            Banner = TableText.Banner(View!, Names);
             Changed?.Invoke();
             if (State.Phase == Phase.ChoosingFaceUp) PlaceBotCards();   // bots still putting cards down carry on
             RunBots();
@@ -183,7 +184,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
     private void Commit(MoveResult result, int actor)
     {
         State = result.State;
-        Banner = State.Phase == Phase.ChoosingFaceUp ? ChoosingBanner() : TurnBanner(Describe(result.Events, actor));
+        Banner = TableText.Banner(View!, Names, result.Events, actor);
         if (result.Events.Any(e => e is PileBurned)) Buzz();
         if (State.Phase == Phase.Over) DeleteSave(); else Save();
         Changed?.Invoke();
@@ -222,61 +223,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         Commit(result, seat);
     }
 
-    // ---------- banner text ----------
-
-    private string ChoosingBanner()
-    {
-        var placed = State!.Players[0].FaceUpPlaced;
-        if (State.Players[0].IsReady) return "Waiting for the others…";
-        // Kept short so it fits in two lines between the side seats; the Ready button shows the count.
-        return placed == 3 ? "Tap Ready to start"
-            : placed == 0 ? "Choose 3 cards to put face up"
-            : $"Choose {3 - placed} more to put face up";
-    }
-
-    private string TurnBanner(string? happened)
-    {
-        var s = State!;
-        if (s.Phase == Phase.Over) return happened ?? "";
-        string turn;
-        if (s.Current == 0)
-        {
-            var top = s.PlayPile.Count > 0 ? s.PlayPile[^1] : (Card?)null;
-            turn = s.MustPickUp ? "Double-tap the pile to pick it up"
-                : s.MustDraw ? "Tap the draw pile to pick up your cards"
-                : s.OpeningRank is { } open ? $"You start: play your {Card.RankLabel(open)}"
-                : top?.Rank == Rank.Eight && s.EffectiveTop is { } beneath ? $"Your turn: play on the {Card.RankLabel(beneath.Rank)} beneath"
-                : s.Players[0].Source == Source.FaceDown ? "Your turn: flip a face-down card"
-                : s.PlayPile.IsEmpty ? "Your turn: play any card"
-                : "Your turn";
-        }
-        else
-        {
-            turn = $"{Seats[s.Current].Name}'s turn";
-        }
-        return happened is null ? turn : $"{happened} · {turn}";
-    }
-
-    private string? Describe(IEnumerable<GameEvent> events, int actor)
-    {
-        string Who(int seat) => seat == 0 ? "You" : Seats[seat].Name;
-        string? line = null;
-        foreach (var e in events)
-        {
-            line = e switch
-            {
-                PlayStarted p => p.Starter == 0 ? null : $"{Who(p.Starter)} starts",
-                PileBurned => actor == 0 ? "Burnt!" : $"{Who(actor)} burnt the pile",
-                PlayerSkipped p => p.Player == 0 ? $"{Who(actor)} played a 7: you miss a go" : $"{Who(actor)} played a 7: {Who(p.Player)} misses a go",
-                BlindCardFlipped { Played: false } b => $"{Who(b.Player)} flipped a {b.Card}: it can't go",
-                PilePickedUp p when line is null => $"{Who(p.Player)} picked up {p.Count} card{(p.Count == 1 ? "" : "s")}",
-                FaceUpTaken t => $"{Who(t.Player)} took {(t.Cards.Length == 1 ? "a " + Card.RankLabel(t.Cards[0].Rank) : t.Cards.Length + " × " + Card.RankLabel(t.Cards[0].Rank))} into {(t.Player == 0 ? "your" : "their")} hand",
-                PlayerWentOut p =>p.Player == 0 ? "You're out!" : $"{Who(p.Player)} is out",
-                _ => line,
-            };
-        }
-        return line;
-    }
+    private string[] Names => [.. Seats.Select(s => s.Name)];
 
     // ---------- feedback ----------
 
@@ -291,7 +238,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         Changed?.Invoke();
     }
 
-    private static void Buzz()
+    internal static void Buzz()
     {
         try { HapticFeedback.Default.Perform(HapticFeedbackType.LongPress); } catch { /* not every device has haptics */ }
     }

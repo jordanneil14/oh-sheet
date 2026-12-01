@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\OhSheet.Relay\OhSheet.Relay.csproj" />
+    <ProjectReference Include="..\..\src\OhSheet.Rooms\OhSheet.Rooms.csproj" />
   </ItemGroup>
 
 </Project>

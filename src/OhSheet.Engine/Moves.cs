@@ -4,6 +4,17 @@ using System.Text.Json.Serialization;
 namespace OhSheet.Engine;
 
 /// <summary>Something a player asks to do. <see cref="Rules.Apply"/> checks it and applies it.</summary>
+// Tagged with their kind in JSON, so a guest's phone can send its moves to the host's.
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "move")]
+[JsonDerivedType(typeof(PlaceFaceUp), "placeFaceUp")]
+[JsonDerivedType(typeof(TakeBack), "takeBack")]
+[JsonDerivedType(typeof(Ready), "ready")]
+[JsonDerivedType(typeof(Play), "play")]
+[JsonDerivedType(typeof(Draw), "draw")]
+[JsonDerivedType(typeof(PickUp), "pickUp")]
+[JsonDerivedType(typeof(TakeFaceUp), "takeFaceUp")]
+[JsonDerivedType(typeof(FlipBlind), "flip")]
+[JsonDerivedType(typeof(Forfeit), "forfeit")]
 public abstract record Move;
 
 /// <summary>While choosing: put a hand card face up on the next empty face-down card.</summary>
@@ -16,9 +27,12 @@ public sealed record TakeBack(Card Card) : Move;
 public sealed record Ready : Move;
 
 /// <summary>Play one card, or several of the same rank, from the hand or (once the hand is gone) from the face-up cards.</summary>
-public sealed record Play(ImmutableArray<Card> Cards) : Move
+public sealed record Play : Move
 {
+    [JsonConstructor]   // how a move sent from a guest's phone is read back
+    public Play(ImmutableArray<Card> cards) => Cards = cards;
     public Play(params Card[] cards) : this(cards.ToImmutableArray()) { }
+    public ImmutableArray<Card> Cards { get; init; }
 }
 
 /// <summary>
@@ -35,9 +49,12 @@ public sealed record PickUp : Move;
 /// or picking up the pile. The turn ends. It gives a stuck player something else to play after a later pick-up,
 /// so they don't have to hand the same cards straight back (the pick-up loop).
 /// </summary>
-public sealed record TakeFaceUp(ImmutableArray<Card> Cards) : Move
+public sealed record TakeFaceUp : Move
 {
+    [JsonConstructor]   // how a move sent from a guest's phone is read back
+    public TakeFaceUp(ImmutableArray<Card> cards) => Cards = cards;
     public TakeFaceUp(params Card[] cards) : this(cards.ToImmutableArray()) { }
+    public ImmutableArray<Card> Cards { get; init; }
 }
 
 /// <summary>
