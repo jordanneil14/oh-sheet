@@ -1,0 +1,222 @@
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace OhSheet.Relay.Tests;
+
+/// <summary>Starts the relay in memory with a fake clock, and connects "phones" to it.</summary>
+public sealed class RelayFixture : WebApplicationFactory<Program>
+{
+    public FakeTimeProvider Clock { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Clock));
+
+    public async Task<Phone> Phone()
+    {
+        var server = Server;
+        var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(server.BaseAddress, "relay"), o =>
+            {
+                o.HttpMessageHandlerFactory = _ => server.CreateHandler();
+                o.Transports = HttpTransportType.LongPolling;
+            })
+            .Build();
+        var phone = new Phone(connection);
+        await connection.StartAsync();
+        return phone;
+    }
+}
+
+/// <summary>One phone's connection to the relay, recording everything it is told.</summary>
+public sealed class Phone : IAsyncDisposable
+{
+    private readonly BlockingCollection<string> _heard = [];
+
+    public Phone(HubConnection connection)
+    {
+        Connection = connection;
+        connection.On<string, string>("PlayerJoined", (p, hello) => _heard.Add($"joined {hello}"));
+        connection.On<string>("PlayerLeft", p => _heard.Add("left"));
+        connection.On<string, string>("FromPlayer", (p, m) => _heard.Add($"from player {m}"));
+        connection.On<string>("FromHost", m => _heard.Add($"from host {m}"));
+        connection.On("HostAway", () => _heard.Add("host away"));
+        connection.On("HostBack", () => _heard.Add("host back"));
+        connection.On<string>("RoomClosed", r => _heard.Add($"closed: {r}"));
+        // The host learns guests' connection ids from PlayerJoined; tests address them through this.
+        connection.On<string, string>("PlayerJoined", (p, _) => LastJoined = p);
+    }
+
+    public HubConnection Connection { get; }
+    public string? LastJoined { get; private set; }
+
+    /// <summary>The next thing this phone is told, waiting up to 5 seconds.</summary>
+    public string Next() => _heard.TryTake(out var item, TimeSpan.FromSeconds(5)) ? item : "nothing";
+
+    /// <summary>Whether this phone is told anything within a short wait.</summary>
+    public bool HeardNothing() => !_heard.TryTake(out _, TimeSpan.FromMilliseconds(300));
+
+    public Task<CreateResult> Create(int version = 1) => Connection.InvokeAsync<CreateResult>("CreateRoom", version);
+    public Task<string?> Join(string code, string hello = "hi", int version = 1) =>
+        Connection.InvokeAsync<string?>("JoinRoom", code, version, hello);
+
+    public ValueTask DisposeAsync() => Connection.DisposeAsync();
+}
+
+public sealed class RelayTests : IClassFixture<RelayFixture>
+{
+    private readonly RelayFixture _relay;
+
+    public RelayTests(RelayFixture relay) => _relay = relay;
+
+    [Fact]
+    public async Task A_room_gets_a_four_letter_code_with_no_vowels()
+    {
+        await using var host = await _relay.Phone();
+
+        var room = await host.Create();
+
+        Assert.Null(room.Error);
+        Assert.Matches("^[BCDFGHJKLMNPQRSTVWXZ]{4}$", room.Code);
+        Assert.False(string.IsNullOrEmpty(room.HostKey));
+    }
+
+    [Fact]
+    public async Task Joining_by_code_tells_the_host_and_ignores_case_and_spaces()
+    {
+        await using var host = await _relay.Phone();
+        await using var guest = await _relay.Phone();
+        var room = await host.Create();
+
+        Assert.Null(await guest.Join($" {room.Code!.ToLowerInvariant()} ", hello: "Nana"));
+
+        Assert.Equal("joined Nana", host.Next());
+    }
+
+    [Fact]
+    public async Task A_wrong_code_or_an_old_app_is_turned_away()
+    {
+        await using var host = await _relay.Phone();
+        await using var guest = await _relay.Phone();
+        var room = await host.Create();
+
+        Assert.Equal(RelayHub.NoSuchRoom, await guest.Join("AAAA"));
+        Assert.Equal(RelayHub.UpdateNeeded, await guest.Join(room.Code!, version: 0));
+        Assert.Equal(RelayHub.UpdateNeeded, (await host.Create(version: 0)).Error);
+    }
+
+    [Fact]
+    public async Task Messages_pass_between_host_and_guests_and_nobody_else()
+    {
+        await using var host = await _relay.Phone();
+        await using var nana = await _relay.Phone();
+        await using var sam = await _relay.Phone();
+        await using var stranger = await _relay.Phone();
+        var room = await host.Create();
+        await nana.Join(room.Code!, "Nana");
+        Assert.Equal("joined Nana", host.Next());
+        var nanaId = host.LastJoined!;
+        await sam.Join(room.Code!, "Sam");
+        Assert.Equal("joined Sam", host.Next());
+
+        await nana.Connection.InvokeAsync("ToHost", "play 7s");
+        Assert.Equal("from player play 7s", host.Next());
+
+        await host.Connection.InvokeAsync("ToPlayer", nanaId, "your hand");
+        Assert.Equal("from host your hand", nana.Next());
+        Assert.True(sam.HeardNothing());
+
+        await host.Connection.InvokeAsync("ToEveryone", "lobby");
+        Assert.Equal("from host lobby", nana.Next());
+        Assert.Equal("from host lobby", sam.Next());
+
+        // Someone outside the room can't reach it, and a guest can't pretend to be the host.
+        await stranger.Connection.InvokeAsync("ToHost", "hello?");
+        await nana.Connection.InvokeAsync("ToEveryone", "I'm the host now");
+        Assert.True(host.HeardNothing());
+        Assert.True(sam.HeardNothing());
+    }
+
+    [Fact]
+    public async Task A_guest_leaving_tells_the_host()
+    {
+        await using var host = await _relay.Phone();
+        var guest = await _relay.Phone();
+        var room = await host.Create();
+        await guest.Join(room.Code!);
+        Assert.Equal("joined hi", host.Next());
+
+        await guest.DisposeAsync();   // the phone drops off
+
+        Assert.Equal("left", host.Next());
+    }
+
+    [Fact]
+    public async Task A_host_who_drops_can_come_back_within_a_minute()
+    {
+        var host = await _relay.Phone();
+        await using var guest = await _relay.Phone();
+        var room = await host.Create();
+        await guest.Join(room.Code!);
+
+        await host.DisposeAsync();
+        Assert.Equal("host away", guest.Next());
+        await using var newGuest = await _relay.Phone();
+        Assert.Equal(RelayHub.HostIsAway, await newGuest.Join(room.Code!));
+
+        _relay.Clock.Advance(TimeSpan.FromSeconds(30));
+        await using var back = await _relay.Phone();
+        Assert.Null(await back.Connection.InvokeAsync<string?>("ResumeHost", room.Code, room.HostKey));
+        Assert.Equal("host back", guest.Next());
+
+        // Long after the first minute the room is still open, because the host came back.
+        _relay.Clock.Advance(TimeSpan.FromMinutes(2));
+        await guest.Connection.InvokeAsync("ToHost", "still here");
+        Assert.Equal("from player still here", back.Next());
+    }
+
+    [Fact]
+    public async Task The_room_closes_when_the_host_is_gone_for_a_minute()
+    {
+        var host = await _relay.Phone();
+        await using var guest = await _relay.Phone();
+        var room = await host.Create();
+        await guest.Join(room.Code!);
+
+        await host.DisposeAsync();
+        Assert.Equal("host away", guest.Next());
+        _relay.Clock.Advance(Rooms.HostGrace);
+
+        Assert.StartsWith("closed:", guest.Next());
+        await using var late = await _relay.Phone();
+        Assert.Equal(RelayHub.NoSuchRoom, await late.Join(room.Code!));
+    }
+
+    [Fact]
+    public async Task Only_the_right_key_takes_a_room_back()
+    {
+        var host = await _relay.Phone();
+        var room = await host.Create();
+        await host.DisposeAsync();
+
+        await using var thief = await _relay.Phone();
+        Assert.NotNull(await thief.Connection.InvokeAsync<string?>("ResumeHost", room.Code, "00"));
+    }
+
+    [Fact]
+    public async Task The_host_closing_the_room_tells_everyone()
+    {
+        await using var host = await _relay.Phone();
+        await using var guest = await _relay.Phone();
+        var room = await host.Create();
+        await guest.Join(room.Code!);
+
+        await host.Connection.InvokeAsync("LeaveRoom");
+
+        Assert.Equal("closed: The host closed the room.", guest.Next());
+    }
+}

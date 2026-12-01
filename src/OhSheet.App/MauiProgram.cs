@@ -16,6 +16,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IPurchases, StorePurchasesNotSetUp>();
 		builder.Services.AddSingleton<Unlock>();
 		builder.Services.AddSingleton<SoloGame>();
+		builder.Services.AddSingleton<RelayAddress>();
+		builder.Services.AddSingleton<PrivateRoom>();
 
 #if DEBUG
 		builder.Services.AddBlazorWebViewDeveloperTools();

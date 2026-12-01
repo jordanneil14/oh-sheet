@@ -85,6 +85,7 @@
         error = Profile.CheckName(name);
         if (error is not null) { Nav.NavigateTo(Next is null ? "profile" : $"profile?next={Next}"); return; }
         Profile.Save(name, look);
-        Nav.NavigateTo(Next == "new" ? "new" : "", replace: true);
+        // After a first-time profile, carry on to what the player was starting: a solo game, a room, or joining one.
+        Nav.NavigateTo(Next is "new" or "host" or "join" ? Next : "", replace: true);
     }
 }

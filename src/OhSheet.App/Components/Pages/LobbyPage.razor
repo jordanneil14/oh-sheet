@@ -1,0 +1,117 @@
+@page "/host"
+@page "/room"
+@implements IDisposable
+@inject PrivateRoom Room
+@inject NavigationManager Nav
+
+<main class="menu-shell">
+    <div class="menu-card lobby">
+        @if (opening)
+        {
+            <h2 class="menu-title">Opening a room…</h2>
+        }
+        else if (openError is not null)
+        {
+            <h2 class="menu-title">Private room</h2>
+            <p class="error">@openError</p>
+            <button class="btn btn-primary btn-block" @onclick="Open">Try again</button>
+            <button class="btn-ghost btn-block" @onclick='() => Nav.NavigateTo("")'>Back</button>
+        }
+        else if (Room.ClosedReason is { } reason)
+        {
+            <h2 class="menu-title">Room closed</h2>
+            <p class="muted lobby-note">@reason</p>
+            <button class="btn btn-primary btn-block" @onclick="Leave">Back to Home</button>
+        }
+        else if (Room.InRoom)
+        {
+            <h2 class="menu-title">Private room</h2>
+
+            <div class="room-code" aria-label="@($"Room code {string.Join(' ', Room.Code!.ToCharArray())}")">
+                <span class="label">Room code</span>
+                <span class="code">@Room.Code</span>
+            </div>
+            @if (Room.Me == PrivateRoom.Role.Host)
+            {
+                <button class="btn-ghost btn-block" @onclick="Share">Share the code</button>
+            }
+
+            @if (Room.Status is { } status)
+            {
+                <p class="lobby-status" role="status">@status</p>
+            }
+
+            <section class="bot-list" aria-label="Players">
+                <div class="bot-list-head">
+                    <span>Players</span>
+                    <span class="muted">@Room.Seats.Count of @PrivateRoom.MaxPlayers</span>
+                </div>
+                @foreach (var seat in Room.Seats)
+                {
+                    <div class="bot-row">
+                        <span class="avatar has-svg"><Avatar Look="@AvatarLook.Decode(seat.Look)" Size="40" Title="@seat.Name" /></span>
+                        <span class="name">@seat.Name</span>
+                        @if (seat.IsHost) { <span class="host-badge">Host</span> }
+                    </div>
+                }
+            </section>
+
+            @if (Room.Me == PrivateRoom.Role.Host)
+            {
+                <p class="muted lobby-note">Keep Oh Sheet! open while you host: the game runs on your phone.</p>
+                @* Step 1 of private rooms is the lobby only; dealing a game here comes next. *@
+                <button class="btn btn-primary btn-block" disabled>Deal (coming soon)</button>
+            }
+            else
+            {
+                <p class="muted lobby-note">Waiting for the host to deal.</p>
+            }
+
+            <button class="btn-ghost btn-block" @onclick="Leave">@(Room.Me == PrivateRoom.Role.Host ? "Close room" : "Leave")</button>
+        }
+        else
+        {
+            <h2 class="menu-title">Private room</h2>
+            <p class="muted lobby-note">You're not in a room.</p>
+            <button class="btn btn-primary btn-block" @onclick='() => Nav.NavigateTo("")'>Back to Home</button>
+        }
+    </div>
+</main>
+
+@code {
+    private bool opening;
+    private string? openError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Room.Changed += OnRoomChanged;
+        // "/host" opens a new room unless this phone is already hosting one.
+        if (Nav.Uri.EndsWith("/host", StringComparison.OrdinalIgnoreCase) && Room.Me != PrivateRoom.Role.Host)
+            await Open();
+    }
+
+    private async Task Open()
+    {
+        opening = true;
+        openError = null;
+        StateHasChanged();
+        openError = await Room.HostAsync();
+        opening = false;
+    }
+
+    private void OnRoomChanged() => InvokeAsync(StateHasChanged);
+
+    private Task Share() => Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new ShareTextRequest
+    {
+        Title = "Join my Oh Sheet! game",
+        Text = $"Join my Oh Sheet! game: open the app, tap Join with Code and enter {Room.Code}",
+    });
+
+    private async Task Leave()
+    {
+        await Room.LeaveAsync();
+        Nav.NavigateTo("");
+    }
+
+    public void Dispose() => Room.Changed -= OnRoomChanged;
+}

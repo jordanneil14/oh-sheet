@@ -3,6 +3,7 @@
 @inject Unlock Unlock
 @inject SoloGame Game
 @inject NavigationManager Nav
+@inject RelayAddress Relay
 
 <main class="screen settings">
     <h1>Settings</h1>
@@ -27,12 +28,38 @@
         <span>Privacy policy</span>
         <button class="btn-ghost" @onclick="OpenPolicy">Open</button>
     </div>
+
+    @if (IsDebug)
+    {
+        @* Debug builds only: point private rooms at the relay on your PC. A real phone needs the PC's Wi-Fi address. *@
+        <div class="field relay-field">
+            <label for="relay">Relay address (debug)</label>
+            <input id="relay" class="input" @bind="relayText" @bind:after="SaveRelay" autocomplete="off" spellcheck="false"
+                   placeholder="@RelayAddress.Default" />
+            <small class="muted">Using @Relay.Url. Leave empty for the default; a PC address like 192.168.1.20 also works.</small>
+        </div>
+    }
 </main>
 
 @code {
     private const string PolicyUrl = "https://jordanneil14.github.io/oh-sheet/privacy-policy.html";
     private bool busy;
     private string? message;
+    private string relayText = "";
+
+#if DEBUG
+    private static readonly bool IsDebug = true;
+#else
+    private static readonly bool IsDebug = false;
+#endif
+
+    protected override void OnInitialized() => relayText = Relay.Custom;
+
+    private void SaveRelay()
+    {
+        Relay.Custom = relayText;
+        relayText = Relay.Custom;
+    }
 
     private async Task Restore()
     {

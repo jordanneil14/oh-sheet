@@ -1,0 +1,41 @@
+@page "/join"
+@inject PrivateRoom Room
+@inject NavigationManager Nav
+
+<main class="menu-shell">
+    <div class="menu-card">
+        <h2 class="menu-title">Join a room</h2>
+
+        <form class="join-form" @onsubmit="Join" @onsubmit:preventDefault>
+            <div class="field">
+                <label for="code">Room code</label>
+                <input id="code" class="input code-input" @bind="code" @bind:event="oninput" maxlength="4"
+                       autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" />
+                <p class="error">@error</p>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit" disabled="@(busy || Clean(code).Length != 4)">
+                @(busy ? "Joining…" : "Join")
+            </button>
+        </form>
+        <button class="btn-ghost btn-block" @onclick='() => Nav.NavigateTo("")'>Back</button>
+
+        <p class="version">Ask the host for the 4-letter code on their screen.</p>
+    </div>
+</main>
+
+@code {
+    private string code = "";
+    private string? error;
+    private bool busy;
+
+    private static string Clean(string s) => new(s.Where(char.IsLetter).Select(char.ToUpperInvariant).ToArray());
+
+    private async Task Join()
+    {
+        busy = true;
+        error = null;
+        error = await Room.JoinAsync(Clean(code));
+        busy = false;
+        if (error is null) Nav.NavigateTo("room");
+    }
+}

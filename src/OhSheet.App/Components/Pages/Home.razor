@@ -1,6 +1,7 @@
 ﻿@page "/"
 @inject Profile Profile
 @inject SoloGame Game
+@inject Unlock Unlock
 @inject NavigationManager Nav
 
 @if (ready)
@@ -18,9 +19,17 @@
                 {
                     <button class="btn-ghost btn-block" @onclick="Resume">Resume Current Game</button>
                 }
-                <button class="btn btn-block btn-locked" disabled>
-                    <span aria-hidden="true">🔒</span> Start Private Room
-                </button>
+                @if (RoomsAvailable)
+                {
+                    <button class="btn btn-block" @onclick='() => StartRoom("host")'>Start Private Room</button>
+                    <button class="btn-ghost btn-block" @onclick='() => StartRoom("join")'>Join with Code</button>
+                }
+                else
+                {
+                    <button class="btn btn-block btn-locked" disabled>
+                        <span aria-hidden="true">🔒</span> Start Private Room
+                    </button>
+                }
             </div>
 
             <p class="version">
@@ -55,4 +64,19 @@
 
     // First time through, the player makes their profile before setting up the game.
     private void StartNew() => Nav.NavigateTo(Profile.Exists ? "new" : "profile?next=new");
+
+    // Private rooms need the relay. Only debug builds have one (on the developer's PC) until it's hosted, so release
+    // builds keep the locked button.
+#if DEBUG
+    private static readonly bool RoomsAvailable = true;
+#else
+    private static readonly bool RoomsAvailable = false;
+#endif
+
+    // Out of free games, hosting or joining a room opens the unlock screen instead (a game counts once it's dealt).
+    private void StartRoom(string page)
+    {
+        if (!Unlock.CanStartGame) { Nav.NavigateTo("unlock"); return; }
+        Nav.NavigateTo(Profile.Exists ? page : $"profile?next={page}");
+    }
 }
