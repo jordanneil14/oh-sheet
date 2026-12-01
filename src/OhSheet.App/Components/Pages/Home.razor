@@ -32,6 +32,14 @@
                 }
             </div>
 
+            @if (RoomsAvailable && !Unlock.IsUnlocked)
+            {
+                @* Shown from the start, so running out is never a surprise. *@
+                <p class="version">
+                    @(Unlock.FreeGamesLeft == 1 ? "1 free online game left" : $"{Unlock.FreeGamesLeft} free online games left") ·
+                    <a class="link" href="unlock">Unlock for £0.99</a>
+                </p>
+            }
             <p class="version">
                 @* "What's new" comes back with the next version; v1.0 has nothing to compare against. *@
                 @Version ·
@@ -65,18 +73,15 @@
     // First time through, the player makes their profile before setting up the game.
     private void StartNew() => Nav.NavigateTo(Profile.Exists ? "new" : "profile?next=new");
 
-    // Private rooms need the relay. Only debug builds have one (on the developer's PC) until it's hosted, so release
-    // builds keep the locked button.
-#if DEBUG
-    private static readonly bool RoomsAvailable = true;
-#else
-    private static readonly bool RoomsAvailable = false;
-#endif
+    // Private rooms need the relay: debug builds use one on the developer's PC, release builds the hosted one once it's
+    // deployed (RelayAddress.Hosted). Until then release builds keep the locked button.
+    private static bool RoomsAvailable => RelayAddress.Available;
 
-    // Out of free games, hosting or joining a room opens the unlock screen instead (a game counts once it's dealt).
+    // Out of free online games, hosting or joining a room opens the unlock screen instead (a game counts once it's
+    // dealt). Solo play is never limited.
     private void StartRoom(string page)
     {
-        if (!Unlock.CanStartGame) { Nav.NavigateTo("unlock"); return; }
+        if (!Unlock.CanPlayOnline) { Nav.NavigateTo("unlock"); return; }
         Nav.NavigateTo(Profile.Exists ? page : $"profile?next={page}");
     }
 }

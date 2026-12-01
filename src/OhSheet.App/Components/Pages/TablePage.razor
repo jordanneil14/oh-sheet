@@ -201,6 +201,13 @@
                         <button class="btn" @onclick="Rematch">Rematch</button>
                         <button class="btn-ghost" @onclick="Leave">Leave</button>
                     }
+                    else if (Room.OutOfFreeGames)
+                    {
+                        @* This phone has left the room: that was its last free online game. *@
+                        <p class="muted" style="margin:0">That was your last free online game. Unlock online play to keep playing with friends; games against bots stay free.</p>
+                        <button class="btn" @onclick="UnlockOnline">Unlock online play</button>
+                        <button class="btn-ghost" @onclick="LeaveClosedRoom">Back to Home</button>
+                    }
                     else if (IsHost)
                     {
                         @* Deals again to whoever is in the room now, bots included. *@
@@ -216,7 +223,7 @@
             </div>
         }
 
-        @if (online && Room.ClosedReason is { } closed)
+        @if (online && Room.ClosedReason is { } closed && !Room.OutOfFreeGames)
         {
             <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="closedTitle">
                 <div class="panel">
@@ -350,7 +357,6 @@
     {
         selected.Clear();
         if (online) { Room.Deal(); return; }   // the host deals again to everyone in the room; the loser deals
-        if (!Unlock.CanStartGame) { Solo.Leave(); Nav.NavigateTo("unlock"); return; }
         Solo.Rematch();
     }
 
@@ -365,6 +371,12 @@
     {
         await Room.LeaveAsync();
         Nav.NavigateTo("");
+    }
+
+    private async Task UnlockOnline()
+    {
+        await Room.LeaveAsync();
+        Nav.NavigateTo("unlock");
     }
 
 

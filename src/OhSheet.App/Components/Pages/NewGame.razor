@@ -1,6 +1,5 @@
 @page "/new"
 @inject Profile Profile
-@inject Unlock Unlock
 @inject SoloGame Game
 @inject NavigationManager Nav
 
@@ -53,13 +52,6 @@
             <button class="btn btn-primary btn-block" @onclick="Deal">Deal</button>
         </div>
 
-        @if (!Unlock.IsUnlocked)
-        {
-            <p class="version">
-                @(Unlock.FreeGamesLeft == 1 ? "1 free game left" : $"{Unlock.FreeGamesLeft} free games left") ·
-                <a class="link" href="unlock">Unlock for £0.99</a>
-            </p>
-        }
     </div>
 </main>
 
@@ -126,7 +118,6 @@
 
     private void Deal()
     {
-        if (!Unlock.CanStartGame) { Nav.NavigateTo("unlock"); return; }
         Game.Deal(bots, difficulty);
         Nav.NavigateTo("table");
     }

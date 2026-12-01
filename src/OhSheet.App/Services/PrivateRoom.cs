@@ -31,6 +31,7 @@ public sealed class PrivateRoom
     private readonly Profile profile;
     private readonly RelayAddress relay;
     private readonly SoloGame solo;
+    private readonly Unlock unlock;
     private HubConnection? _connection;
     private string? _hostKey;
     // Who this phone is in the room, host or guest: its token is how the host finds its seat after a reconnect.
@@ -42,17 +43,21 @@ public sealed class PrivateRoom
     // Host only: the game being played, and the guest who is sent the backup.
     private RoomGame? _game;
     private string? _backupConnection;
+    // Host only: more than 5 messages a second from one guest are ignored; the last game reported as finished.
+    private readonly FloodGate _flood = new();
+    private int _reportedGame;
     // Guest only: the backup, if this phone is the backup host, and whether to say who the new host is.
     private HostBackup? _backup;
     private bool _announceHost;
     private CancellationTokenSource? _statusTimer;
 
-    public PrivateRoom(Profile profile, RelayAddress relay, SoloGame solo)
+    public PrivateRoom(Profile profile, RelayAddress relay, SoloGame solo, Unlock unlock)
     {
         this.profile = profile;
         this.relay = relay;
         this.solo = solo;
-        Table = new RoomTable(SendMove);
+        this.unlock = unlock;
+        Table = new RoomTable(SendMove, dealt: unlock.RecordGameDealt);
     }
 
     /// <summary>The game in this room as this phone shows it; empty until the host deals.</summary>
@@ -70,12 +75,14 @@ public sealed class PrivateRoom
     public string? Status { get; private set; }
     /// <summary>Set when the room has ended for this phone (closed, timed out, or full).</summary>
     public string? ClosedReason { get; private set; }
+    /// <summary>This phone played its last free online game and left the room when it ended; the table offers the unlock.</summary>
+    public bool OutOfFreeGames { get; private set; }
 
     public event Action? Changed;
 
     public bool InRoom => Me != Role.None && ClosedReason is null;
 
-    private static int AppVersion => int.TryParse(AppInfo.Current.BuildString, out var v) ? v : 1;
+    private static int AppVersion => RoomProtocol.Version;
 
     private Hello NewHello() => new(profile.Name ?? "Player", profile.Look.Encode(), Guid.NewGuid().ToString("N"));
 
@@ -151,6 +158,7 @@ public sealed class PrivateRoom
         if (index < 0) return;
         var token = _guests[index].Hello.Token;
         _guests.RemoveAt(index);
+        _flood.Forget(connection);
         // Leaving hands their cards to a bot; losing the connection gives them a minute to come back first.
         if (_game?.SeatOf(token) is >= 0 and var seat)
         {
@@ -209,7 +217,7 @@ public sealed class PrivateRoom
         tokens.AddRange(_guests.Select(g => (string?)g.Hello.Token));
         tokens.AddRange(_bots.Select(_ => (string?)null));
 
-        var rng = new Random();
+        var rng = new CryptoRandom();   // an online deal can't be predicted from earlier ones
         var lastLoser = _game?.State.Loser is { } loser ? _game.Tokens[loser] : null;
         var dealer = lastLoser is not null && tokens.IndexOf(lastLoser) is >= 0 and var seat ? seat : rng.Next(tokens.Count);
 
@@ -234,6 +242,8 @@ public sealed class PrivateRoom
         {
             Table.Apply(update);
             if (Playing != Table.InProgress) PublishLobby();   // the lobby says whether a game is on
+            ReportFinished();
+            CheckFreeGames();
             return;
         }
         var connection = _guests.FirstOrDefault(g => g.Hello.Token == token).Connection;
@@ -241,10 +251,18 @@ public sealed class PrivateRoom
             _ = c.InvokeAsync("ToPlayer", connection, RoomMessage.ForGame(update).ToJson());
     });
 
+    /// <summary>Tells the relay a game has finished, once per game, for its daily total. Nothing else is sent.</summary>
+    private void ReportFinished()
+    {
+        if (Table.View is not { Phase: Phase.Over } || Table.Number == _reportedGame) return;
+        _reportedGame = Table.Number;
+        if (_connection is { State: HubConnectionState.Connected } c) _ = c.InvokeAsync("GameFinished");
+    }
+
     /// <summary>A guest's message reaching the host: a move, or a hello to this phone as the new host.</summary>
     private void OnFromPlayer(string connection, string json)
     {
-        if (Me != Role.Host || RoomMessage.FromJson(json) is not { } message) return;
+        if (Me != Role.Host || !_flood.Allow(connection) || RoomMessage.FromJson(json) is not { } message) return;
         if (message is { Type: RoomMessage.HelloType, Hello: { } hello })
         {
             Welcome(connection, hello);
@@ -391,6 +409,7 @@ public sealed class PrivateRoom
                 break;
             case { Type: RoomMessage.GameType, Game: { } update }:
                 Table.Apply(update);
+                CheckFreeGames();
                 Changed?.Invoke();
                 break;
             case { Type: RoomMessage.RefusedType, Error: { } error }:
@@ -403,6 +422,27 @@ public sealed class PrivateRoom
     }
 
     // ---------- leaving and connection trouble ----------
+
+    /// <summary>
+    /// Once this phone's last free online game ends, it leaves the room: nobody plays online without free games left
+    /// or the unlock. The table stays on screen, with the results and an Unlock button.
+    /// </summary>
+    private void CheckFreeGames()
+    {
+        if (Table.View is not { Phase: Phase.Over } || unlock.CanPlayOnline || OutOfFreeGames || !InRoom) return;
+        OutOfFreeGames = true;
+        _ = LeaveKeepingTableAsync("That was your last free online game.");
+    }
+
+    private async Task LeaveKeepingTableAsync(string reason)
+    {
+        if (_connection is { State: HubConnectionState.Connected } c)
+        {
+            if (Me == Role.Host) SendBackup();
+            try { await c.InvokeAsync("LeaveRoom"); } catch { /* we're going anyway */ }
+        }
+        Closed(reason);
+    }
 
     /// <summary>
     /// Leaves the room. A guest's cards go to a bot. When the host leaves, the backup host takes over and a bot plays
@@ -556,6 +596,8 @@ public sealed class PrivateRoom
             Playing = false;
             Status = null;
             ClosedReason = null;
+            OutOfFreeGames = false;
+            _reportedGame = 0;
         }
         if (connection is not null)
         {

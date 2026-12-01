@@ -16,7 +16,7 @@ public sealed record Seat(string Name, AvatarLook Look, bool IsBot, bool Away = 
 /// with a short "thinking" pause, writes the banner text, and saves after every move so a killed app resumes where it
 /// left off.
 /// </summary>
-public sealed class SoloGame(Profile profile, Unlock unlock) : ITable
+public sealed class SoloGame(Profile profile) : ITable
 {
     private static readonly string[] BotNames =
         ["Ash", "Bea", "Cal", "Dee", "Eli", "Fin", "Gus", "Ivy", "Jo", "Kit", "Max", "Ned", "Pip", "Rae", "Sam", "Tia"];
@@ -70,7 +70,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock) : ITable
         return new Seat(name, AvatarLook.Random(_rng), true);
     }
 
-    /// <summary>Deals a new game against the bots chosen on the New Game screen (1–4). Counts towards the free games.</summary>
+    /// <summary>Deals a new game against the bots chosen on the New Game screen (1–4). Solo games are free and unlimited.</summary>
     public void Deal(IReadOnlyList<Seat> bots, Difficulty difficulty)
     {
         UseBots(difficulty);
@@ -90,7 +90,6 @@ public sealed class SoloGame(Profile profile, Unlock unlock) : ITable
     private void StartGame(int dealer)
     {
         _generation++;
-        unlock.RecordGameDealt();
         Thinking = null;
         State = Rules.NewGame(Seats.Count, dealer, _rng);
         Banner = TableText.Choosing(View!);

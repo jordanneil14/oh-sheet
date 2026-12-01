@@ -12,6 +12,10 @@
                 <input id="code" class="input code-input" @bind="code" @bind:event="oninput" maxlength="4"
                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" />
                 <p class="error">@error</p>
+                @if (error == StorePage.UpdateNeeded && StorePage.Available)
+                {
+                    <button type="button" class="btn btn-primary btn-block" @onclick="StorePage.OpenAsync">Update</button>
+                }
             </div>
             <button class="btn btn-primary btn-block" type="submit" disabled="@(busy || Clean(code).Length != 4)">
                 @(busy ? "Joining…" : "Join")

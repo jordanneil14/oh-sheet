@@ -1,0 +1,6 @@
+bin/
+obj/
+Properties/
+Dockerfile
+fly.toml
+README.md

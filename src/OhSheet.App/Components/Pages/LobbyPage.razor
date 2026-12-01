@@ -14,6 +14,10 @@
         {
             <h2 class="menu-title">Private room</h2>
             <p class="error">@openError</p>
+            @if (openError == StorePage.UpdateNeeded && StorePage.Available)
+            {
+                <button class="btn btn-primary btn-block" @onclick="StorePage.OpenAsync">Update</button>
+            }
             <button class="btn btn-primary btn-block" @onclick="Open">Try again</button>
             <button class="btn-ghost btn-block" @onclick='() => Nav.NavigateTo("")'>Back</button>
         }

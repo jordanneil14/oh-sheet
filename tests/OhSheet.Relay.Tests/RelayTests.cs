@@ -64,8 +64,8 @@ public sealed class Phone : IAsyncDisposable
     /// <summary>Whether this phone is told anything within a short wait.</summary>
     public bool HeardNothing() => !_heard.TryTake(out _, TimeSpan.FromMilliseconds(300));
 
-    public Task<CreateResult> Create(int version = 1) => Connection.InvokeAsync<CreateResult>("CreateRoom", version);
-    public Task<string?> Join(string code, string hello = "hi", int version = 1) =>
+    public Task<CreateResult> Create(int version = OhSheet.Rooms.RoomProtocol.Version) => Connection.InvokeAsync<CreateResult>("CreateRoom", version);
+    public Task<string?> Join(string code, string hello = "hi", int version = OhSheet.Rooms.RoomProtocol.Version) =>
         Connection.InvokeAsync<string?>("JoinRoom", code, version, hello);
 
     public ValueTask DisposeAsync() => Connection.DisposeAsync();
@@ -109,8 +109,8 @@ public sealed class RelayTests : IClassFixture<RelayFixture>
         var room = await host.Create();
 
         Assert.Equal(RelayHub.NoSuchRoom, await guest.Join("AAAA"));
-        Assert.Equal(RelayHub.UpdateNeeded, await guest.Join(room.Code!, version: 0));
-        Assert.Equal(RelayHub.UpdateNeeded, (await host.Create(version: 0)).Error);
+        Assert.Equal(RelayHub.UpdateNeeded, await guest.Join(room.Code!, version: OhSheet.Rooms.RoomProtocol.Version - 1));
+        Assert.Equal(RelayHub.UpdateNeeded, (await host.Create(version: OhSheet.Rooms.RoomProtocol.Version - 1)).Error);
     }
 
     [Fact]

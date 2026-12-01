@@ -32,7 +32,7 @@ The app has no analytics, so every metric comes from the store consoles or from 
 | Private rooms created per day | Rising week on week | Relay count of rooms opened |
 | Crash-free sessions | 99.5% | Xcode Organizer and Play Console Android vitals |
 | Store rating | 4.5+ | Store listings |
-| Players who unlock after their free games | 10%+ | App Store Connect and Play Console sales reports, against installs |
+| Players who unlock after their free online games | 10%+ | App Store Connect and Play Console sales reports, against installs |
 
 ## Core rules (default ruleset)
 
@@ -135,7 +135,7 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 
 **Screen list**
 
-1. Home: Play vs bots, Private room, Join with code, profile and settings. Until the game is unlocked, Home also shows the free games left and an Unlock for £0.99 button.
+1. Home: Play vs bots, Private room, Join with code, profile and settings. Until the game is unlocked, Home also shows the free online games left and an Unlock for £0.99 button.
 2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready. The host can add bots (Add a bot, with refresh and remove on each, like New Game) and pick one difficulty for all of them, remembered for the next room; bots show a Bot badge and guests see the difficulty. A friend who joins a full room takes the last bot's seat. The host also sees "Keep Oh Sheet! open while you host: the game runs on your phone".
 3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message says how many are left ("Choose 1 more to put face up", short enough for two lines between the side seats), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose. Bots put their face-up cards down where you can watch: one card at a time, a random bot each time, about half a second apart.
 4. Table: the main game screen (below).
@@ -229,7 +229,7 @@ Online games run on the host's phone: it holds the deck and every hidden card an
 - After every move the host also sends the full game to the backup host's phone (the player who has been in the room longest), which keeps it in memory, never shows it, and takes over if the host leaves or is away for 60 seconds (see Session rules).
 - If the host's app is paused, the game waits for it; the relay tells the other phones so they can show the waiting banner.
 - Turn timers run on the host's phone. On expiry an Easy bot plays that turn only, with no limit on how often.
-- Online play needs the latest app version. The relay rejects older apps before they create or join a room, and the app shows an Update button that opens the store; solo play still works offline on any version. A game in progress when a new version ships finishes on the old version.
+- Online play needs the latest app version. Each app sends the version of the room messages it speaks (a number that goes up only when they change), and the relay rejects older apps before they create or join a room, and the app shows an Update button that opens the store; solo play still works offline on any version. A game in progress when a new version ships finishes on the old version.
 
 **Fairness and anti-cheat**
 
@@ -253,9 +253,9 @@ From launch, the game is free to try and then costs £0.99 once to keep playing.
 
 **Monetisation**
 
-- The first 10 games are free, with everything in the game available. Every game counts: solo, hosting a room, and joining a friend's room. A game counts once it is dealt, whether it is finished, forfeited or abandoned.
-- After 10 games, a one-off £0.99 in-app purchase unlocks unlimited play for good, including every later update (house rules in v1.1 included). It is the only purchase in the game.
-- Home shows the games left ("7 free games left") from the start, so the paywall is never a surprise. When none are left, starting a solo game, creating a room or joining one opens the unlock screen instead; a game already in progress always plays to the end.
+- Solo play against bots is free and unlimited, with every difficulty. Only online games are limited: the first 10 are free, and each counts for every phone dealt into it, whether hosting or joining. A game counts once it is dealt, whether it is finished, left or abandoned.
+- After 10 online games, a one-off £0.99 in-app purchase unlocks unlimited online play for good, including every later update (house rules in v1.1 included). It is the only purchase in the game.
+- Home shows the online games left ("7 free online games left") from the start, so the paywall is never a surprise. When none are left, a player can't create or join a room: Private room and Join with code open the unlock screen instead. A game already in progress always plays to the end; if that was a player's last free game, they leave the room when it ends and see the unlock screen, and can join again once unlocked. Solo play is never blocked.
 - The free-game count is kept on the phone, like the profile, so a reinstall resets it. That is accepted: it costs little and needs no account. The unlock itself comes from the store, so Restore purchases on a new phone or after a reinstall brings it back.
 - Purchases go through the App Store and Google Play only, which handle parental approval (Ask to Buy, Family Link) for children.
 - No ads, loot boxes or paid currency, ever: the 3+ age rating and store review stay simple.
@@ -317,7 +317,7 @@ Alternative if the table animation proves too heavy for MAUI: Unity for the clie
 - `Move = Play(cards) | Draw | PickUp | TakeFaceUp(cards) | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
 - Engine API: `LegalMoves(state, player)`, `Apply(state, move) → state + events`, `PlayerView.For(state, player)`, which gives one player only what they may see: their own hand, everyone's face-up cards and the pile, and counts for everything else (the table screen draws only from this).
 
-**Relay counts:** the relay keeps daily totals only: rooms opened, games finished (the host's phone sends a bare "game finished" note), and how often each house rule is switched on (from v1.1). Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.
+**Relay counts:** the relay keeps daily totals only: rooms opened, games finished (the host's phone sends a bare "game finished" note), and how often each house rule is switched on (from v1.1). It keeps the last 30 days, in memory, and shows them at `/stats`. Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.
 
 ## Roadmap, risks and open questions
 
@@ -333,6 +333,7 @@ Gates are go/no-go checks: if the soft launch misses 15% day-7 retention, the ne
 | --- | --- | --- |
 | Stores flag "Oh Sheet!" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; all in-game text is clean for every player, with no swearing or near-swearing in bot lines, emotes or messages |
 | Solo players run out of reasons to come back, with no public rooms to fall back on when family are offline | Medium | Medium and Hard bots from launch, and house rules in v1.1 to vary solo games |
+| Most players only play solo, which is free, so few ever pay | Medium: low revenue | Keep the £0.99 unlock for online play, which needs the relay and costs money to run; watch the unlock rate and revisit if it stays well under 10% |
 | House-rule combinations create broken states | Medium | Property-based tests over random rulesets and seeds; disallow known-bad combos |
 | MAUI animation performance on low-end Android | Medium | 1-week table prototype on a budget device before committing |
 | The host's phone pauses the app (calls, locked screen) and stalls the game | High: online games freeze for everyone | Clear "keep the app open" note in the lobby; the game pauses with a waiting banner and resumes; after 60 seconds away it moves to the backup host |

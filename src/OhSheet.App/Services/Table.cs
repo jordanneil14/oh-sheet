@@ -36,10 +36,16 @@ public sealed record TurnTimer(DateTime EndsAt, double TotalSeconds);
 public sealed class RoomTable : ITable
 {
     private readonly Func<Move, string?> _send;
+    private readonly Action? _dealt;
     private CancellationTokenSource? _toastTimer;
 
     /// <param name="send">Makes or sends a move; returns a reason if it was refused straight away.</param>
-    public RoomTable(Func<Move, string?> send) => _send = send;
+    /// <param name="dealt">Called once when this phone is dealt into a new game (it counts towards the free games).</param>
+    public RoomTable(Func<Move, string?> send, Action? dealt = null)
+    {
+        _send = send;
+        _dealt = dealt;
+    }
 
     public PlayerView? View { get; private set; }
     public IReadOnlyList<Seat> Seats { get; private set; } = [];
@@ -59,6 +65,7 @@ public sealed class RoomTable : ITable
         // A late message from the game before, or overtaken by a newer one from this game.
         if (update.Number < Number || (update.Number == Number && update.Step < Step)) return;
         var fresh = update.Number != Number || View is null;
+        if (update.Number > Number && update.View.Phase != Phase.Over) _dealt?.Invoke();
         Number = update.Number;
         Step = update.Step;
         View = update.View;

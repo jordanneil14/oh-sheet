@@ -5,8 +5,11 @@ namespace OhSheet.Relay;
 
 public sealed class RelayOptions
 {
-    /// <summary>Phones on an older app version can't create or join rooms (online play needs the latest version).</summary>
-    public int MinAppVersion { get; set; } = 1;
+    /// <summary>
+    /// Phones below this room protocol version (OhSheet.Rooms.RoomProtocol) can't create or join rooms: online play
+    /// needs an app that speaks the current messages.
+    /// </summary>
+    public int MinAppVersion { get; set; } = 2;
 }
 
 /// <summary>What phones are told. Messages are opaque strings the relay never reads.</summary>
@@ -38,9 +41,10 @@ public sealed record CreateResult(string? Code, string? HostKey, string? Error);
 /// The relay: matches room codes to phones and forwards messages between the host's phone and the guests. It has no
 /// game logic; the game runs on the host's phone.
 /// </summary>
-public sealed class RelayHub(Rooms rooms, IOptions<RelayOptions> options, IHubContext<RelayHub, IRelayClient> hub,
+public sealed class RelayHub(Rooms rooms, RelayStats stats, IOptions<RelayOptions> options, IHubContext<RelayHub, IRelayClient> hub,
     TimeProvider clock, ILogger<RelayHub> log) : Hub<IRelayClient>
 {
+    // The app matches these texts exactly (StorePage.UpdateNeeded, PrivateRoom), so change them together.
     public const string UpdateNeeded = "Update Oh Sheet! to play online.";
     public const string NoSuchRoom = "There's no room with that code.";
     public const string HostIsAway = "The host has lost their connection. Try again in a minute.";
@@ -51,6 +55,7 @@ public sealed class RelayHub(Rooms rooms, IOptions<RelayOptions> options, IHubCo
     {
         if (appVersion < options.Value.MinAppVersion) return new(null, null, UpdateNeeded);
         var room = rooms.Create(Context.ConnectionId);
+        stats.RoomOpened();
         log.LogInformation("Room opened ({Rooms} open)", rooms.Count);   // a count only: no codes or players
         return new(room.Code, room.HostKey, null);
     }
@@ -96,6 +101,12 @@ public sealed class RelayHub(Rooms rooms, IOptions<RelayOptions> options, IHubCo
     public async Task ToEveryone(string message)
     {
         if (HostedRoom() is { } room) await hub.Clients.Clients(rooms.GuestsOf(room)).FromHost(message);
+    }
+
+    /// <summary>The host says a game has finished, for the daily total. Nothing about the game is sent.</summary>
+    public void GameFinished()
+    {
+        if (HostedRoom() is not null) stats.GameFinished();
     }
 
     /// <summary>The host names the guest who takes over the room if the host goes (the one holding the backup).</summary>

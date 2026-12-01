@@ -105,3 +105,13 @@ public sealed record RoomMessage(
 [JsonSerializable(typeof(RoomMessage))]
 [JsonSerializable(typeof(Hello))]
 public partial class RoomJson : JsonSerializerContext;
+
+/// <summary>
+/// The version of what phones and the relay say to each other. It goes up whenever a message changes in a way older
+/// apps can't follow; the relay turns away apps below its minimum ("Relay:MinAppVersion"), and they're asked to update.
+/// </summary>
+public static class RoomProtocol
+{
+    /// <summary>2: hand-over to a backup host, stand-in bots and turn timers (private rooms step 4).</summary>
+    public const int Version = 2;
+}
