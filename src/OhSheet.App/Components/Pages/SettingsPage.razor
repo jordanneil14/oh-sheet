@@ -31,12 +31,12 @@
 
     @if (IsDebug)
     {
-        @* Debug builds only: point private rooms at the relay on your PC. A real phone needs the PC's Wi-Fi address. *@
+        @* Debug builds only: private rooms use the hosted relay unless this points them at the one on your PC. *@
         <div class="field relay-field">
             <label for="relay">Relay address (debug)</label>
             <input id="relay" class="input" @bind="relayText" @bind:after="SaveRelay" autocomplete="off" spellcheck="false"
                    placeholder="@RelayAddress.Default" />
-            <small class="muted">Using @Relay.Url. Leave empty for the default; a PC address like 192.168.1.20 also works.</small>
+            <small class="muted">Using @Relay.Url. Leave empty for the hosted relay. For the relay on this PC, enter localhost (10.0.2.2 from the emulator, or the PC's Wi-Fi address like 192.168.1.20 from a phone).</small>
         </div>
     }
 </main>

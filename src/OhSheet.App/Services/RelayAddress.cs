@@ -1,10 +1,9 @@
 namespace OhSheet.App.Services;
 
 /// <summary>
-/// Where the relay server is. Release builds use the hosted relay (<see cref="Hosted"/>) over HTTPS. Debug builds
-/// default to one running on the developer's PC (src/OhSheet.Relay, port 5280): "localhost" from the Windows app, and
-/// 10.0.2.2, the emulator's name for the PC, from the Android emulator. A real phone on the same Wi-Fi needs the PC's
-/// own address, and any debug build can be pointed at the hosted relay; both are set in Settings.
+/// Where the relay server is: the hosted relay (<see cref="Hosted"/>) over HTTPS, in every build. Debug builds can be
+/// pointed at one running on the developer's PC instead (src/OhSheet.Relay, port 5280) in Settings: <see cref="Local"/>
+/// ("localhost" from the Windows app, 10.0.2.2 from the Android emulator), or the PC's Wi-Fi address from a phone.
 /// </summary>
 public sealed class RelayAddress
 {
@@ -17,19 +16,20 @@ public sealed class RelayAddress
     /// </summary>
     public static readonly string? Hosted = "https://oh-sheet-relay.fly.dev/relay";
 
-    /// <summary>Whether this build can reach a relay at all: always in debug builds, and in release once it's hosted.</summary>
+    /// <summary>Whether this build can reach a relay at all: always in debug builds (a local one can be set), and in
+    /// release builds while one is hosted.</summary>
 #if DEBUG
     public static bool Available => true;
 #else
     public static bool Available => Hosted is not null;
 #endif
 
-    public static string Default =>
-#if DEBUG
+    /// <summary>The relay to use unless Settings says otherwise.</summary>
+    public static string Default => Hosted ?? Local;
+
+    /// <summary>The relay on the developer's PC, as this device reaches it: the emulator calls the PC 10.0.2.2.</summary>
+    public static string Local =>
         DeviceInfo.Platform == DevicePlatform.Android ? $"http://10.0.2.2:{Port}/relay" : $"http://localhost:{Port}/relay";
-#else
-        Hosted ?? "";
-#endif
 
     /// <summary>The relay to use: in debug builds the address set in Settings, otherwise the default.</summary>
     public string Url =>
