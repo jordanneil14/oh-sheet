@@ -1,10 +1,11 @@
 using System.Text.Json.Serialization;
 using OhSheet.Engine;
+using OhSheet.Engine.Bots;
 
 namespace OhSheet.App.Services;
 
 /// <summary>What's written to the phone after every move of a solo game, so it can be resumed.</summary>
-internal sealed record SavedGame(GameState State, List<Seat> Seats);
+internal sealed record SavedGame(GameState State, List<Seat> Seats, Difficulty Difficulty = Difficulty.Easy);
 
 /// <summary>
 /// The save's JSON code, generated at build time. Release builds trim the app and switch off reflection-based JSON,

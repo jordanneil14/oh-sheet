@@ -198,23 +198,19 @@ Lower side seats sit below the piles, beside the turn banner; upper side seats s
 
 ## AI opponents
 
-MVP ships Easy bots only; Normal and Hard follow in v1.1. The New Game screen already shows a difficulty picker, with Easy chosen and Medium (Normal) and Hard locked until they ship. All three levels run on-device from one heuristic engine, so solo play works offline and the host's phone fills empty online seats with the same bots.
+All three levels ship at MVP. The New Game screen has a difficulty picker (Easy, Medium, Hard; Medium is the Normal bot), which sets every bot at the table and is remembered for next time; a rematch keeps it, and it is saved with the game. All three run on-device from the shared rules engine, so solo play works offline and the host's phone fills empty online seats with the same bots.
 
 | Level | Behaviour | Target win rate vs average human |
 | --- | --- | --- |
 | Easy | Plays every card it holds of the lowest legal rank in one go, from its hand or its face-up cards; never saves power cards: a 2, 7, 8 or 10 goes as soon as it is the lowest card it can play; with an empty hand and no legal face-up card, takes its lowest face-up card(s) into its hand rather than picking up; picks its 3 face-up cards at random | 25% |
-| Normal | Saves 2s, 7s, 8s and 10s for when it would otherwise pick up; plays every card of a rank together to thin its hand; puts its 2s, 7s, 8s, 10s and highest cards face up and keeps its low cards in hand | 45% |
-| Hard | Chooses face-up cards like Normal, then weighs each playable rank instead of taking the lowest. When the next player is close to going out (3 or fewer cards, or already on their table cards) it skips them with a 7, plays a rank their face-up cards can't beat, and spends a 10 to burn; it completes four of a kind whenever it can. No card counting | 60% |
+| Normal | Plays its lowest ordinary rank, every card of it together, and saves 2s, 7s, 8s and 10s for when it would otherwise pick up, then spends them in that order of least use: 8, 7, 2, and a 10 last; puts its 2s, 7s, 8s, 10s and highest cards face up and keeps its low cards in hand; when stuck with an empty hand, takes its lowest face-up card(s) into hand like Easy | 45% |
+| Hard | Chooses face-up cards like Normal. Whenever it has a real choice (which rank, or playing versus picking up), it imagines 24 ways the hidden cards could lie, plays each option out to the end of the game with Normal bots, and goes with Normal's choice unless another option clearly loses less often. No card counting: it only uses what is on the table right now (its hand, every face-up card and the play pile) and never remembers burnt or played cards | 60% |
 
-**Heuristics, scored per legal move**
+**How the levels were checked:** bots are played against each other in the engine tests. Normal beats Easy in about 68% of two-player games, and Hard beats Normal in about 60%. Hard's thinking runs on a background thread while its seat shows "Thinking…", so the table never freezes.
 
-- Prefer the lowest card that keeps the pile playable for you next turn.
-- Penalise spending a power card when a normal card works.
-- Reward plays that leave the next player with few legal replies (known face-up cards make this measurable).
-- Pick up deliberately early in the game when the pile is small and holds power cards.
+Hand-tuned tactics were tried for Hard first and all made it weaker than Normal in head-to-head games, so they were dropped: skipping a player close to going out with a 7, spending a 10 to burn a big pile, playing high cards when the next player is close to going out, putting high ordinary cards face up and keeping power cards in hand, and favouring plays of more cards at once.
 
-**Feel:** bots wait 1.1–1.7 s before moving, varied each turn, plus 0.4 s when the pile holds 6 or more cards; meanwhile their seat shows an animated "Thinking…" in place of their hand count, and each has a name and a light personality line on burns (toggleable). A post-launch option is to tune Hard with self-play simulations rather than hand-tuned weights.
-
+**Feel:** bots wait 1.1–1.7 s before moving, varied each turn, plus 0.4 s when the pile holds 6 or more cards; meanwhile their seat shows an animated "Thinking…" in place of their hand count, and each has a name and a light personality line on burns (toggleable).
 ## Multiplayer and backend
 
 Online games run on the host's phone: it holds the deck and every hidden card and runs the same rules engine and bots as a solo game. The server is only a relay. It matches a room code to the phones in that room and passes messages between them, with no game logic and nothing stored. Two phones on mobile data or home Wi-Fi can't reliably reach each other directly, which is why the relay is still needed.
@@ -335,7 +331,7 @@ Gates are go/no-go checks: if the soft launch misses 15% day-7 retention, the ne
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
 | Stores flag "Oh Sheet!" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; all in-game text is clean for every player, with no swearing or near-swearing in bot lines, emotes or messages |
-| Solo players run out of reasons to come back, with no public rooms to fall back on when family are offline | Medium | Normal and Hard bots in v1.1, and house rules to vary solo games |
+| Solo players run out of reasons to come back, with no public rooms to fall back on when family are offline | Medium | Medium and Hard bots from launch, and house rules in v1.1 to vary solo games |
 | House-rule combinations create broken states | Medium | Property-based tests over random rulesets and seeds; disallow known-bad combos |
 | MAUI animation performance on low-end Android | Medium | 1-week table prototype on a budget device before committing |
 | The host's phone pauses the app (calls, locked screen) and stalls the game | High: online games freeze for everyone | Clear "keep the app open" note in the lobby; the game pauses with a waiting banner and resumes; after 60 seconds away it moves to the backup host |

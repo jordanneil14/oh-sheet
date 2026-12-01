@@ -39,21 +39,18 @@
             }
         </section>
 
-        @* Only Easy bots exist so far (MVP); Medium and Hard are shown locked until they're built. *@
+        @* One difficulty for every bot at the table; the choice is remembered for next time. *@
         <div class="picker" role="group" aria-label="Bot difficulty">
             <span>Difficulty</span>
-            <button aria-pressed="true">Easy</button>
-            <button class="locked" disabled aria-label="Medium, coming soon"><span aria-hidden="true">🔒</span> Medium</button>
-            <button class="locked" disabled aria-label="Hard, coming soon"><span aria-hidden="true">🔒</span> Hard</button>
+            @foreach (var (level, label) in Levels)
+            {
+                var choice = level;
+                <button aria-pressed="@(difficulty == choice ? "true" : "false")" @onclick="() => PickDifficulty(choice)">@label</button>
+            }
         </div>
 
         <div class="menu-actions">
             <button class="btn btn-primary btn-block" @onclick="Deal">Deal</button>
-            @if (IsDebug)
-            {
-                @* Debug builds only: try the position where "pick up, then play" loops forever. *@
-                <button class="btn-ghost btn-block" @onclick="PracticeLoop">Practice: the pick-up loop (debug)</button>
-            }
         </div>
 
         @if (!Unlock.IsUnlocked)
@@ -70,15 +67,26 @@
     private const int MaxBots = Rules.MaxPlayers - 1;
     // The line-up is kept on the phone as "Name~look|Name~look", so the same bots are there next time.
     private const string BotsKey = "newgame.bots";
+    private const string DifficultyKey = "newgame.difficulty";
+    private static readonly (Difficulty Level, string Label)[] Levels =
+        [(Difficulty.Easy, "Easy"), (Difficulty.Normal, "Medium"), (Difficulty.Hard, "Hard")];
     private List<Seat> bots = [];
+    private Difficulty difficulty;
 
     protected override void OnInitialized()
     {
         if (!Profile.Exists) { Nav.NavigateTo("profile?next=new"); return; }
+        difficulty = Enum.TryParse<Difficulty>(Preferences.Default.Get(DifficultyKey, ""), out var saved) ? saved : Difficulty.Easy;
         bots = Load();
         if (bots.Count == 0)
             for (var i = 0; i < 3; i++) bots.Add(Game.NewBot(bots.Select(b => b.Name)));
         Store();
+    }
+
+    private void PickDifficulty(Difficulty level)
+    {
+        difficulty = level;
+        Preferences.Default.Set(DifficultyKey, level.ToString());
     }
 
     private void Add()
@@ -116,23 +124,10 @@
     private void Store() =>
         Preferences.Default.Set(BotsKey, string.Join('|', bots.Select(b => $"{b.Name}~{b.Look.Encode()}")));
 
-#if DEBUG
-    private const bool IsDebug = true;
-
-    private void PracticeLoop()
-    {
-        Game.StartPickUpLoopPractice();
-        Nav.NavigateTo("table");
-    }
-#else
-    private const bool IsDebug = false;
-    private void PracticeLoop() { }
-#endif
-
     private void Deal()
     {
         if (!Unlock.CanStartGame) { Nav.NavigateTo("unlock"); return; }
-        Game.Deal(bots);
+        Game.Deal(bots, difficulty);
         Nav.NavigateTo("table");
     }
 }
