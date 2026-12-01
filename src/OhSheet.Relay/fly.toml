@@ -1,31 +1,33 @@
-# Fly.io settings for the relay. `fly launch --no-deploy` may rename the app; keep its name here.
-app = "oh-sheet-relay"
-primary_region = "lhr"
+# fly.toml app configuration file generated for oh-sheet-relay on 2026-12-01T17:43:32Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'oh-sheet-relay'
+primary_region = 'lhr'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [http_service]
   internal_port = 8080
   force_https = true
-  # Stops when nobody is connected and starts on the next connection, so a quiet relay costs next to nothing.
-  # Rooms live in memory, so they only ever end when everyone has left anyway.
-  auto_stop_machines = "stop"
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
 
   [http_service.concurrency]
-    type = "connections"
-    soft_limit = 800
+    type = 'connections'
     hard_limit = 1000
+    soft_limit = 800
 
   [[http_service.checks]]
-    grace_period = "10s"
-    interval = "30s"
-    method = "GET"
-    path = "/health"
-    timeout = "5s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/health'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'

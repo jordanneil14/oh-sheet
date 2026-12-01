@@ -19,8 +19,9 @@ About $2–3 a month on the smallest machine, less while it's stopped. You need 
 1. From this folder: `fly launch --no-deploy` (keep the existing fly.toml; note the app name it gives you).
 2. `fly deploy --ha=false`. **Exactly one machine:** rooms are kept in memory, so two machines would split them.
 3. Check `https://<app-name>.fly.dev/health` says "ok".
-4. Put `https://<app-name>.fly.dev/relay` in `RelayAddress.Hosted` in the app. Release builds then unlock private
-   rooms. Debug builds can try it first by entering that address in Settings.
+4. Put `https://<app-name>.fly.dev/relay` in `RelayAddress.Hosted` in the app (done: the live relay is
+   `https://oh-sheet-relay.fly.dev/relay`). Release builds always use it; debug builds use the one on your PC unless
+   that address is entered in Settings.
 
 To raise the minimum app version (after changing the room messages), bump `RoomProtocol.Version` in
 src/OhSheet.Rooms and set it here: `fly secrets set Relay__MinAppVersion=<n>`, or change appsettings.json and deploy.

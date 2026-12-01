@@ -12,10 +12,10 @@ public sealed class RelayAddress
     public const int Port = 5280;
 
     /// <summary>
-    /// The hosted relay, once it's deployed (see src/OhSheet.Relay/README.md), e.g. "https://oh-sheet-relay.fly.dev/relay".
-    /// Until it's set, release builds keep private rooms locked.
+    /// The hosted relay on Fly.io (see src/OhSheet.Relay/README.md). Release builds always use it; set it to null to lock
+    /// private rooms in release builds again.
     /// </summary>
-    public static readonly string? Hosted = null;
+    public static readonly string? Hosted = "https://oh-sheet-relay.fly.dev/relay";
 
     /// <summary>Whether this build can reach a relay at all: always in debug builds, and in release once it's hosted.</summary>
 #if DEBUG

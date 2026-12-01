@@ -304,7 +304,7 @@ Recommended: an all-C# stack. One rules-engine library runs on every phone, for 
 | Client | .NET MAUI (Blazor Hybrid or native views) with SkiaSharp for the table | Existing MAUI experience and store pipeline; SkiaSharp handles card animation at 60 fps |
 | Relay | ASP.NET Core + SignalR hub that maps room codes to connections and forwards messages, nothing more | WebSockets with reconnect built in; same language as the app |
 | Storage | On the phone: profile, free-game count, solo save, and the host's online game. On the relay: only which connections are in which room, in memory; no database and no Redis | Nothing personal is kept, which keeps privacy duties small |
-| Hosting | One small container, e.g. Azure Container Apps or Fly.io | Scales to zero while small; a restart only drops connections, which reconnect, and loses no games |
+| Hosting | One small container on Fly.io (oh-sheet-relay.fly.dev, London), stopped while nobody is connected | Scales to zero while small; a restart only drops connections, which reconnect, and loses no games |
 | Analytics | None. Crash reports come from the platforms' own reporting (Xcode Organizer, Play Console Android vitals), with no SDK in the app | No device identifiers leave the phone; no consent prompts, even for under-13s |
 
 Alternative if the table animation proves too heavy for MAUI: Unity for the client, still calling the same .NET rules library. Decide after a 1-week table-screen prototype.
