@@ -20,6 +20,12 @@ public sealed record Play(ImmutableArray<Card> Cards) : Move
     public Play(params Card[] cards) : this(cards.ToImmutableArray()) { }
 }
 
+/// <summary>
+/// After playing from the hand: draw back up to 3 from the draw pile. Until then it stays your turn
+/// (<see cref="GameState.MustDraw"/>); afterwards the turn moves on, or you go again after a burn.
+/// </summary>
+public sealed record Draw : Move;
+
 /// <summary>Pick up the whole play pile; the turn ends.</summary>
 public sealed record PickUp : Move;
 

@@ -58,16 +58,40 @@ public class PlayTests
     [Fact]
     public void The_hand_is_drawn_back_up_to_three()
     {
-        var g = Playing(["9S 9H 4C", "3H"], draw: "5D 6D 7D").Do(0, P("9S 9H"));
+        var g = Playing(["9S 9H 4C", "3H"], draw: "5D 6D 7D").Do(0, P("9S 9H")).Do(0, new Draw());
 
         Assert.Equal(3, g.Players[0].Hand.Count);
         Assert.Equal([C("7D")], g.DrawPile);
+        Assert.Equal(1, g.Current);
+    }
+
+    [Fact]
+    public void After_playing_from_the_hand_you_must_tap_the_draw_pile_before_the_turn_moves_on()
+    {
+        var g = Playing(["9S 9H 4C", "3H"], draw: "5D 6D 7D").Do(0, P("9S 9H"));
+
+        Assert.True(g.MustDraw);
+        Assert.Equal(0, g.Current);
+        Assert.Single(g.Players[0].Hand);
+        Assert.Equal([new Draw(), new Forfeit()], Rules.LegalMoves(g, 0));
+        Assert.Equal("Tap the draw pile to pick up your cards first.", g.Refused(0, P("4C")));
+        Assert.Equal("It isn't your turn.", g.Refused(1, P("3H")));
+    }
+
+    [Fact]
+    public void There_is_nothing_to_draw_when_the_hand_is_still_full_or_the_draw_pile_is_empty()
+    {
+        var empty = Playing(["9S 9H 4C", "3H"]).Do(0, P("9S"));
+        Assert.False(empty.MustDraw);
+        Assert.Equal(1, empty.Current);
+
+        Assert.Equal("You don't need to draw now.", Playing(["9S", "3H"], draw: "5D").Refused(0, new Draw()));
     }
 
     [Fact]
     public void Drawing_stops_when_the_draw_pile_runs_out()
     {
-        var g = Playing(["9S 9H 4C", "3H"], draw: "5D").Do(0, P("9S 9H"));
+        var g = Playing(["9S 9H 4C", "3H"], draw: "5D").Do(0, P("9S 9H")).Do(0, new Draw());
 
         Assert.Equal(2, g.Players[0].Hand.Count);
         Assert.Empty(g.DrawPile);
@@ -176,6 +200,10 @@ public class PowerCardTests
     public void After_a_burn_the_hand_is_drawn_up_before_the_extra_go()
     {
         var g = Playing(["10S 3H", "9H"], draw: "4C 5C 6C").Do(0, P("10S"));
+        Assert.Single(g.PlayPile);   // the burn waits for the draw
+
+        g = g.Do(0, new Draw());
+        Assert.Empty(g.PlayPile);
 
         Assert.Equal(0, g.Current);
         Assert.Equal(3, g.Players[0].Hand.Count);

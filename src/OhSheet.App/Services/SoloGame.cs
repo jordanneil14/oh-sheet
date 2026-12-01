@@ -215,7 +215,14 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         Thinking = null;
         var move = _bot.ChooseMove(state, seat);
         if (move is null) return;
-        Commit(Rules.Apply(state, seat, move), seat);
+        var result = Rules.Apply(state, seat, move);
+        // Bots draw back up straight after playing, with no second pause; the banner reports the play, not the draw.
+        if (result.State is { MustDraw: true } drawing && drawing.Current == seat)
+        {
+            var drawn = Rules.Apply(drawing, seat, new Draw());
+            result = drawn with { Events = [.. result.Events, .. drawn.Events] };
+        }
+        Commit(result, seat);
     }
 
     // ---------- banner text ----------
@@ -239,6 +246,7 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
         {
             var top = s.PlayPile.Count > 0 ? s.PlayPile[^1] : (Card?)null;
             turn = s.MustPickUp ? "Double-tap the pile to pick it up"
+                : s.MustDraw ? "Tap the draw pile to pick up your cards"
                 : s.OpeningRank is { } open ? $"You start: play your {Card.RankLabel(open)}"
                 : top?.Rank == Rank.Eight && s.EffectiveTop is { } beneath ? $"Your turn: play on the {Card.RankLabel(beneath.Rank)} beneath"
                 : s.Players[0].Source == Source.FaceDown ? "Your turn: flip a face-down card"

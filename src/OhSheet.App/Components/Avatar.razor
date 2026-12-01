@@ -8,7 +8,7 @@
     }
     else if (Look.Hair == AvatarHair.Long)
     {
-        <path d="M24 30 C22 9 58 9 56 30 L57 48 C52 46 28 46 23 48 Z" fill="@Look.HairHex" />
+        <path d="M24 30 C22 7 58 7 56 30 L57 48 C52 46 28 46 23 48 Z" fill="@Look.HairHex" />
     }
     <rect x="35" y="41" width="10" height="11" fill="@Look.SkinHex" />
     <path d="M10 82 C10 58 24 51 40 51 C56 51 70 58 70 82 Z" fill="@Look.ShirtHex" stroke="rgba(0,0,0,.25)" stroke-width="1" />
@@ -16,27 +16,28 @@
     <ellipse cx="40" cy="31" rx="13" ry="15" fill="@Look.SkinHex" />
     <ellipse cx="27" cy="32" rx="2.2" ry="3.5" fill="@Look.SkinHex" />
     <ellipse cx="53" cy="32" rx="2.2" ry="3.5" fill="@Look.SkinHex" />
-    @* Hair on top of the head. *@
+    @* Hair on top of the head. A cubic curve only reaches three quarters of the way to its control points, so
+       each crown is pulled high enough to peak above the top of the head (y 16) and leave no skin showing over it. *@
     @switch (Look.Hair)
     {
         case AvatarHair.Buzz:
-            <path d="M27 27 C27 14 53 14 53 27 C49 22 31 22 27 27 Z" fill="@Look.HairHex" />
+            <path d="M27 27 C27 11 53 11 53 27 C49 22 31 22 27 27 Z" fill="@Look.HairHex" />
             break;
         case AvatarHair.Short:
-            <path d="M26 29 C24 11 56 11 54 29 C52 21 44 19 40 21 C36 19 28 21 26 29 Z" fill="@Look.HairHex" />
+            <path d="M26 29 C24 9 56 9 54 29 C52 21 44 19 40 21 C36 19 28 21 26 29 Z" fill="@Look.HairHex" />
             break;
         case AvatarHair.Quiff:
             <path d="M26 29 C24 14 34 6 48 9 C56 12 56 20 54 29 C52 21 46 17 40 20 C34 18 28 22 26 29 Z" fill="@Look.HairHex" />
             break;
         case AvatarHair.Afro:
-            <path d="M26 30 C24 18 56 18 54 30 C50 24 30 24 26 30 Z" fill="@Look.HairHex" />
+            <path d="M26 30 C24 9 56 9 54 30 C50 24 30 24 26 30 Z" fill="@Look.HairHex" />
             break;
         case AvatarHair.Long:
-            <path d="M27 28 C27 14 53 14 53 28 C49 20 31 20 27 28 Z" fill="@Look.HairHex" />
+            <path d="M27 28 C26 10 54 10 53 28 C49 20 31 20 27 28 Z" fill="@Look.HairHex" />
             break;
         case AvatarHair.Bun:
-            <circle cx="40" cy="10" r="6" fill="@Look.HairHex" />
-            <path d="M26 28 C25 12 55 12 54 28 C50 20 30 20 26 28 Z" fill="@Look.HairHex" />
+            <circle cx="40" cy="9" r="6" fill="@Look.HairHex" />
+            <path d="M26 28 C25 10 55 10 54 28 C50 20 30 20 26 28 Z" fill="@Look.HairHex" />
             break;
         case AvatarHair.Mohawk:
             <path d="M36 25 C35 10 38 7 40 6 C42 7 45 10 44 25 Z" fill="@Look.HairHex" />

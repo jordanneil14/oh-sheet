@@ -13,7 +13,6 @@ Oh Sheet! is a portrait-first, one-handed mobile take on the classic card game S
 - Families who play cards together at home or on holiday and want to keep playing when apart: grandparents, parents and children in one private room.
 - Parents looking for a game they're happy to hand to a child: rated 3+, no ads, no chat, nothing to buy beyond a single £0.99 unlock.
 - Casual solo players of any age looking for a quick card game with more bite than Solitaire.
-- From v1.1, players who want a quick game with strangers in a public room when family are offline.
 
 **Platforms:** iOS 16+ and Android 9+, phone first, tablet layout as a stretch. Portrait only at launch.
 
@@ -23,14 +22,14 @@ Oh Sheet! is a portrait-first, one-handed mobile take on the classic card game S
 
 **Success metrics (first 90 days after launch)**
 
-The app has no analytics, so every metric comes from the store consoles or from plain counts on the server that hold no player data.
+The app has no analytics, so every metric comes from the store consoles or from plain counts on the relay server that hold no player data.
 
 | Metric | Target | Measured by |
 | --- | --- | --- |
 | Day-1 retention | 40% | App Store Connect and Play Console retention reports (approximate: Apple's only covers players who share data with developers) |
 | Day-7 retention | 18% | As above |
-| Online games played per day | Rising week on week | Server count of games finished |
-| Private rooms created per day | Rising week on week | Server count of rooms opened |
+| Online games played per day | Rising week on week | Relay count of games finished |
+| Private rooms created per day | Rising week on week | Relay count of rooms opened |
 | Crash-free sessions | 99.5% | Xcode Organizer and Play Console Android vitals |
 | Store rating | 4.5+ | Store listings |
 | Players who unlock after their free games | 10%+ | App Store Connect and Play Console sales reports, against installs |
@@ -49,7 +48,7 @@ The goal is to get rid of every card; the last player still holding cards is the
 **A turn**
 
 1. Play one card, or several of the same rank, that is equal to or higher than the top of the pile (aces high).
-2. If the hand drops below 3 cards and the draw pile has cards, draw back up to 3 automatically.
+2. If the hand drops below 3 cards and the draw pile has cards, the player taps the draw pile to draw back up to 3. Until they do, it stays their turn and the draw pile flashes; nothing else can be played. Bots draw straight after playing.
 3. If you cannot or choose not to play, pick up the entire pile. Your turn carries on: you must then play a card onto the now-empty pile, where anything goes.
 4. With the draw pile and hand empty, play from face-up cards. Instead of playing or picking up the pile, a player with an empty hand may take one of their face-up cards, or several of the same rank (both 8s, say), back into their hand; the pile stays where it is and their turn ends. With those gone, flip one blind card: if it is legal it plays, otherwise it goes on the pile and you must pick up the pile (that card included) and, as with any pick-up, then play a card from your hand.
 5. You are out when your blind cards are gone. Play continues until one player remains.
@@ -110,13 +109,12 @@ Rules are data, not code branches: one ruleset object drives move validation, AI
 
 ## Game modes
 
-The game has three modes and no others. Solo and private rooms ship at MVP; public rooms follow once there are enough players to fill a table in under 20 seconds.
+The game has two modes and no others, both at MVP. There are no public rooms, now or later: you only ever play with bots or with people you invited, never with strangers. That keeps the game safe to hand to a child and means there is no matchmaking, room list or moderation to build.
 
 | Mode | Players | Network | Release |
 | --- | --- | --- | --- |
 | Solo vs AI | 1 human + 1–4 bots | Offline | MVP |
 | Private room | 2–5, invite by link or 4-letter code; empty seats filled by bots | Online | MVP |
-| Public room | 2–5 strangers; pick from a list of open rooms or tap Quick join; Classic rules; a bot takes any seat still empty after 20 s | Online | v1.1 |
 
 **Session rules**
 
@@ -125,7 +123,9 @@ The game has three modes and no others. Solo and private rooms ship at MVP; publ
 - A player who runs out of turn time has that turn played for them by a bot, however many times it happens; they are never kicked for it and take back control by acting on their next turn.
 - A player can join a room while a game is in progress. They watch from a waiting seat and are dealt in at the next game, taking a bot's seat if the table is full.
 - Hosts can kick players. From v1.1 they can also change rules between games, never mid-game.
-- The server runs the game, so the host leaving doesn't stop it: a bot takes the host's cards like any other player who leaves, and the host role passes to the player who has been in the room longest, with a banner such as "Sam is now the host". If the old host comes back they take their seat back as an ordinary player. The room closes once no real players are left.
+- The player who creates the room is the host, and the game runs on their phone (see Multiplayer). The lobby tells them to keep the app open while they host.
+- If the host's app goes to the background (a call, a locked screen), the game pauses for everyone with a banner such as "Waiting for Sam, the host…" and carries on when they return. The host's phone saves the game after every move, so even a killed app picks up where it left off when the host reopens it.
+- The host leaving doesn't end the game: if they leave, or are away for 60 seconds, the game moves to the backup host's phone (the player who has been in the room longest), a bot takes the old host's cards like any other player who leaves, and a banner says "Sam is now the host". If the old host comes back they take their seat back as an ordinary player. The room closes once no real players are left.
 
 **Resuming solo games:** a solo game is saved on the device after every move. If the app is closed or killed mid-game, it reopens on Home with a Resume Current Game button, which returns to that game where it left off, including whose turn it is. Starting a new solo game, or forfeiting, discards the save.
 
@@ -135,8 +135,8 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 
 **Screen list**
 
-1. Home: Play vs bots, Private room, Join with code, profile and settings. A Public rooms button appears from v1.1; it is hidden at MVP, not shown greyed out. Until the game is unlocked, Home also shows the free games left and an Unlock for £0.99 button.
-2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready.
+1. Home: Play vs bots, Private room, Join with code, profile and settings. Until the game is unlocked, Home also shows the free games left and an Unlock for £0.99 button.
+2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready. The host also sees "Keep Oh Sheet! open while you host: the game runs on your phone".
 3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message says how many are left ("Choose 1 more to put face up", short enough for two lines between the side seats), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose. Bots put their face-up cards down where you can watch: one card at a time, a random bot each time, about half a second apart.
 4. Table: the main game screen (below).
 5. Results: finishing order with the loser last, headed "Oh Sheet! You're the loser" when it's you (or "Oh Sheet! Cal's the loser" for someone else); Rematch and Leave.
@@ -146,7 +146,7 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 **Table layout (top to bottom)**
 
 - Opponents round the table: seated in turn order, clockwise from your left (up the left side, across the top, down the right). Each seat shows name, hand count, and their 3 face-up cards over 3 face-down backs, as large as the seat allows. The current player is outlined in gold. Every seat shows an avatar (a picture, not an initial). Real players show the one they chose. In solo play you choose your bots on the New Game screen: a list of 1–4, each with a name and avatar, where you can add or remove a bot, or refresh one for a new name and look; they keep these for rematches. Online, each bot gets a random avatar from the same options, picked fresh each game. Online, a small bot badge on a bot's avatar tells it apart from a real player, and the current player's avatar is ringed by the turn timer.
-- Centre: draw pile with count, play pile with the top 3 cards fanned (an 8 on top is drawn see-through and nudged up and to the side, so the card it hides stays readable; when the top 2 or 3 cards share a rank, they fan wider so every corner reads, with a gold chip such as "3×7" so the player can see one more burns it, and an 8 ends that run; stacked 8s keep their see-through look and show the same chip), burn pile; a banner for the current constraint ("Sam skipped by a 7", "Play on the 9 beneath"), kept to two short lines so it fits between the side seats.
+- Centre: draw pile with count (it flashes gold when you need to tap it to draw back up to 3), play pile with the top 3 cards fanned (an 8 on top is drawn see-through and nudged up and to the side, so the card it hides stays readable; when the top 2 or 3 cards share a rank, they fan wider so every corner reads, with a gold chip such as "3×7" so the player can see one more burns it, and an 8 ends that run; stacked 8s keep their see-through look and show the same chip), burn pile; a banner for the current constraint ("Sam skipped by a 7", "Play on the 9 beneath"), kept to two short lines so it fits between the side seats.
 - Your table cards: 3 face-up over 3 face-down, shown large (50 × 70 pt) so they read at a glance, with each face-down card peeking out below-left of its face-up card.
 - Your hand: a fan along a shallow arc, auto-sorted by rank, power cards (2, 7, 8, 10) marked with a small gold bolt in the top right (a gold rim would look like a selected card). The centred card is enlarged; swipe to bring others to the centre.
 - No Play or Pick up buttons by default: cards are pulled up to play and the pile is double-tapped to pick up. On your turn a gold hint bar at the bottom says so ("Hint: Pull a card up to play · double-tap the pile to pick up"); its ✕ closes it for good, and Settings → Show hints brings it back. Play and Pick up buttons (56 pt tall, within thumb reach) appear when VoiceOver or TalkBack is on, or with the "Buttons instead of gestures" setting.
@@ -198,7 +198,7 @@ Lower side seats sit below the piles, beside the turn banner; upper side seats s
 
 ## AI opponents
 
-MVP ships Easy bots only; Normal and Hard follow in v1.1. The New Game screen already shows a difficulty picker, with Easy chosen and Medium (Normal) and Hard locked until they ship. All three levels run on-device from one heuristic engine, so solo play works offline and bots can fill online seats with the same code on the server.
+MVP ships Easy bots only; Normal and Hard follow in v1.1. The New Game screen already shows a difficulty picker, with Easy chosen and Medium (Normal) and Hard locked until they ship. All three levels run on-device from one heuristic engine, so solo play works offline and the host's phone fills empty online seats with the same bots.
 
 | Level | Behaviour | Target win rate vs average human |
 | --- | --- | --- |
@@ -217,31 +217,34 @@ MVP ships Easy bots only; Normal and Hard follow in v1.1. The New Game screen al
 
 ## Multiplayer and backend
 
-Online games are server-authoritative: the server holds the deck and every hidden card, and each client only ever receives what that player is allowed to see.
+Online games run on the host's phone: it holds the deck and every hidden card and runs the same rules engine and bots as a solo game. The server is only a relay. It matches a room code to the phones in that room and passes messages between them, with no game logic and nothing stored. Two phones on mobile data or home Wi-Fi can't reliably reach each other directly, which is why the relay is still needed.
 
 **How a move flows**
 
-1. Client sends an intent (`play [7♠, 7♥]` or `pick_up`) with the game's move number.
-2. Server validates it with the shared rules engine against the room's ruleset.
-3. Server applies it, increments the move number and broadcasts a per-player view: your hand in full, everyone else's as counts, face-up cards to all, blind cards to nobody until flipped.
-4. A rejected or stale intent gets the current state back; the client rolls back its optimistic animation.
+1. A player's phone sends an intent (`play [7♠, 7♥]` or `pick_up`) with the game's move number, through the relay to the host's phone. The host's own moves skip this step.
+2. The host's phone validates it with the shared rules engine against the room's ruleset.
+3. It applies it, increments the move number and sends each player their own view through the relay: their hand in full, everyone else's as counts, face-up cards to all, blind cards to nobody until flipped.
+4. A rejected or stale intent gets the current view back; the player's phone rolls back its optimistic animation.
 
 **Reliability**
 
-- WebSocket per room; reconnect resumes from the last move number seen, no full reload.
-- Game state is snapshotted after every move, so a server restart loses at most the move in flight.
-- Turn timers run on the server. On expiry an Easy bot plays that turn only, with no limit on how often.
-- Online play needs the latest app version. The server rejects older clients before they create or join a room, and the app shows an Update button that opens the store; solo play still works offline on any version. A game in progress when a new version ships finishes on the old version.
+- One WebSocket per phone to the relay; a player who reconnects asks the host for the current view and carries on, with no full reload.
+- The host's phone saves the game after every move, as in solo play.
+- After every move the host also sends the full game to the backup host's phone (the player who has been in the room longest), which keeps it in memory, never shows it, and takes over if the host leaves or is away for 60 seconds (see Session rules).
+- If the host's app is paused, the game waits for it; the relay tells the other phones so they can show the waiting banner.
+- Turn timers run on the host's phone. On expiry an Easy bot plays that turn only, with no limit on how often.
+- Online play needs the latest app version. The relay rejects older apps before they create or join a room, and the app shows an Update button that opens the store; solo play still works offline on any version. A game in progress when a new version ships finishes on the old version.
 
 **Fairness and anti-cheat**
 
-- Shuffle uses a cryptographic RNG on the server; the seed is stored for disputes.
-- Clients never receive hidden cards, so a modified app learns nothing.
-- Rate limit of 5 intents a second per player; repeated invalid intents flag the account.
+- The host's phone shuffles with a cryptographic RNG.
+- Other players' phones never receive hidden cards, so a modified app on a guest's phone learns nothing.
+- The host's and backup host's phones do hold every card, so a modified app there could cheat. That is accepted: rooms are private, and everyone in them was invited by the host.
+- The host's phone ignores more than 5 intents a second from one player; the relay drops messages from phones that aren't in the room.
 
 **Social plumbing:** room invites are deep links (`/join/ABCD`) that open the app or the store; push notifications for invites only.
 
-**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique) and an avatar they build from hair style, hair colour, skin colour, facial hair and T-shirt colour, drawn like Pocket Gaffer's player avatars (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar are sent to the server for each game and held only in memory while that room exists, alongside a temporary token that lets a player rejoin after a disconnect. The server stores nothing about a player once their room closes.
+**Identity:** no online accounts. On first launch the player creates a profile on the phone: a display name (2–16 characters, profanity-filtered, not unique) and an avatar they build from hair style, hair colour, skin colour, facial hair and T-shirt colour, drawn like Pocket Gaffer's player avatars (no photos). The profile is saved on the device only and can be changed in Settings; a new phone or a reinstall starts fresh. Online, the name and avatar pass through the relay to the other phones in the room for each game, and the host's phone gives each player a temporary token that lets them rejoin after a disconnect. The relay stores nothing about a player.
 
 ## Social and monetisation
 
@@ -249,7 +252,7 @@ From launch, the game is free to try and then costs £0.99 once to keep playing.
 
 **Social**
 
-- Quick emotes during play (MVP): 6 presets. There is no text chat of any kind, with friends or strangers.
+- Quick emotes during play (MVP): 6 presets. There is no text chat of any kind.
 - No stats, achievements, XP, levels, friends list or room history: each game stands on its own.
 
 **Monetisation**
@@ -269,11 +272,12 @@ The game collects as little as it can: nothing about a player is stored anywhere
 
 | Data | Where it lives | How long |
 | --- | --- | --- |
-| Display name and avatar | On the phone; sent to the server for each online game | On the phone until changed or the app is deleted; on the server only while the room exists |
+| Display name and avatar | On the phone; passed through the relay to the other phones in the room for each online game | On the phone until changed or the app is deleted; on the other phones only while the room exists; never stored by the relay |
 | Free-game count, solo save, settings | On the phone only | Until the app is deleted or the profile is reset |
-| Rejoin token | Server memory | Until the room closes |
-| IP address | Seen by the server while connected, as any online service is | Not written to logs or storage |
-| Daily totals (rooms opened, games finished) | Server | Kept; hold no player data |
+| Online game in progress | The host's phone (saved), the backup host's phone (in memory) | Until the game ends |
+| Rejoin token | The host's phone, in memory | Until the room closes |
+| IP address | Seen by the relay while connected, as any online service is | Not written to logs or storage |
+| Daily totals (rooms opened, games finished) | Relay | Kept; hold no player data |
 | Purchase | App Store or Google Play; the app only checks the unlock | Managed by the store |
 
 **What is never collected:** accounts, emails, real names, photos, contacts, location, advertising IDs, analytics or tracking of any kind. The name prompt suggests a nickname ("Use a nickname, not your real name"), and the name filter blocks anything that looks like an email address or phone number.
@@ -284,7 +288,7 @@ The game collects as little as it can: nothing about a player is stored anywhere
 - No profiling, location, nudges or pressure tactics. The unlock screen shows the price plainly, with no countdowns, offers or pop-ups mid-game.
 - A short data protection impact assessment (DPIA) is written before launch, recording the points above.
 
-**Player rights:** deleting the app removes everything; Settings also has Reset profile, which clears the name, avatar and solo save from the phone (not the unlock or the free-game count). The server holds nothing to hand over or delete, so a data request can be answered by explaining that, within a month, by email.
+**Player rights:** deleting the app removes everything; Settings also has Reset profile, which clears the name, avatar and solo save from the phone (not the unlock or the free-game count). The relay holds nothing to hand over or delete, so a data request can be answered by explaining that, within a month, by email.
 
 **Before launch**
 
@@ -295,15 +299,15 @@ The game collects as little as it can: nothing about a player is stored anywhere
 
 ## Tech stack and data model
 
-Recommended: an all-C# stack, so one rules-engine library runs on the phone (solo, bots, move hints) and on the server (online authority) with no second implementation to drift.
+Recommended: an all-C# stack. One rules-engine library runs on every phone, for solo games, bots, move hints and, on the host's phone, online games. The relay has no game logic, so there is no second copy of the rules to drift.
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Rules engine | .NET class library, pure functions, no UI | Shared by client and server; fully unit-testable |
+| Rules engine | .NET class library, pure functions, no UI | Runs solo and hosted games alike; fully unit-testable |
 | Client | .NET MAUI (Blazor Hybrid or native views) with SkiaSharp for the table | Existing MAUI experience and store pipeline; SkiaSharp handles card animation at 60 fps |
-| Realtime server | ASP.NET Core + SignalR | WebSockets with reconnect built in; same language as the engine |
-| Storage | On the phone: profile, free-game count, solo save. On the server: Redis only, for live rooms and game state, held in memory and dropped when a room closes; no database of players | Nothing personal is kept, which keeps privacy duties small |
-| Hosting | One container service, e.g. Azure Container Apps or Fly.io | Scales to zero while small |
+| Relay | ASP.NET Core + SignalR hub that maps room codes to connections and forwards messages, nothing more | WebSockets with reconnect built in; same language as the app |
+| Storage | On the phone: profile, free-game count, solo save, and the host's online game. On the relay: only which connections are in which room, in memory; no database and no Redis | Nothing personal is kept, which keeps privacy duties small |
+| Hosting | One small container, e.g. Azure Container Apps or Fly.io | Scales to zero while small; a restart only drops connections, which reconnect, and loses no games |
 | Analytics | None. Crash reports come from the platforms' own reporting (Xcode Organizer, Play Console Android vitals), with no SDK in the app | No device identifiers leave the phone; no consent prompts, even for under-13s |
 
 Alternative if the table animation proves too heavy for MAUI: Unity for the client, still calling the same .NET rules library. Decide after a 1-week table-screen prototype.
@@ -313,10 +317,10 @@ Alternative if the table animation proves too heavy for MAUI: Unity for the clie
 - `Card { Rank, Suit }` and `Ruleset { PowerCards, Toggles, HandSize, Timer }`.
 - `GameState { Ruleset, DrawPile, PlayPile, BurnPile, Players[], CurrentPlayer, Direction, Constraint, MoveNumber, Seed }`.
 - `PlayerState { Id, Hand, FaceUp[3], FaceDown[3], IsOut, FinishPosition, IsBot }`.
-- `Move = Play(cards) | PickUp | TakeFaceUp(cards) | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
+- `Move = Play(cards) | Draw | PickUp | TakeFaceUp(cards) | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
 - Engine API: `LegalMoves(state, player)`, `Apply(state, move) → state + events`, `ViewFor(state, player)`.
 
-**Server counts:** the server keeps daily totals only: rooms opened, games finished, and how often each house rule is switched on (from v1.1). Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.
+**Relay counts:** the relay keeps daily totals only: rooms opened, games finished (the host's phone sends a bare "game finished" note), and how often each house rule is switched on (from v1.1). Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.
 
 ## Roadmap, risks and open questions
 
@@ -331,13 +335,14 @@ Gates are go/no-go checks: if the soft launch misses 15% day-7 retention, the ne
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
 | Stores flag "Oh Sheet!" as a near-miss swear word | High: blocks launch or hides the app | Check the name with both stores' review guidelines before soft launch; all in-game text is clean for every player, with no swearing or near-swearing in bot lines, emotes or messages |
-| Empty public lobbies at launch | High: public rooms feel dead | Launch with private rooms and bots only; add public rooms after the gate |
+| Solo players run out of reasons to come back, with no public rooms to fall back on when family are offline | Medium | Normal and Hard bots in v1.1, and house rules to vary solo games |
 | House-rule combinations create broken states | Medium | Property-based tests over random rulesets and seeds; disallow known-bad combos |
 | MAUI animation performance on low-end Android | Medium | 1-week table prototype on a budget device before committing |
-| Server cost spikes | Low | Rooms are light; scale-to-zero hosting; bots run client-side offline |
+| The host's phone pauses the app (calls, locked screen) and stalls the game | High: online games freeze for everyone | Clear "keep the app open" note in the lobby; the game pauses with a waiting banner and resumes; after 60 seconds away it moves to the backup host |
+| A modified app on the host's phone cheats | Low: rooms are invite-only | Accepted; guests' phones still never see hidden cards |
+| Server cost spikes | Low | The relay only forwards small messages and runs no games; scale-to-zero hosting |
 
 **Open questions**
 
 - [ ] MAUI or Unity for the client, decided after the prototype.
 - [ ] UK-only soft launch first, or UK, Ireland, Australia and New Zealand together?
-- [ ] Moderation for public rooms (reporting and blocking players), to be specified with public rooms before they ship.

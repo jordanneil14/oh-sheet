@@ -9,6 +9,7 @@
 {
     var me = S.Players[0];
     var myTurn = S.Phase == Phase.Playing && S.Current == 0;
+    var mustDraw = myTurn && S.MustDraw;
     var spots = Spots[S.PlayerCount - 1];
     var pile = PileView();
 
@@ -43,8 +44,10 @@
 
             <section class="centre">
                 <div class="piles">
-                    <div class="slot">
-                        <div class="deck @(S.DrawPile.IsEmpty ? "empty" : "")" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div>
+                    @* After playing from your hand, the draw pile flashes until you tap it to draw back up to 3. *@
+                    <div class="slot" role="@(mustDraw ? "button" : null)" tabindex="@(mustDraw ? "0" : null)"
+                         aria-label="@(mustDraw ? "Draw pile. Tap to pick up your cards" : null)" @onclick="DrawTapped">
+                        <div class="@("deck" + (S.DrawPile.IsEmpty ? " empty" : "") + (mustDraw ? " must-draw" : ""))" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div>
                         <div class="cap">Draw @S.DrawPile.Count</div>
                     </div>
                     <div class="slot pile-slot" role="button" tabindex="0" aria-label="Pile. Double-tap to pick it up" @onclick="PileTapped">
@@ -119,17 +122,15 @@
             </section>
         }
 
-        @* With hints off there's no footer at all, so the table cards and hand sit lower. *@
-        @if (Hints.Show)
+        @* The footer only appears while there is a hint to show (hints on and your turn); otherwise the table cards and
+           hand sit lower. *@
+        @if (Hints.Show && myTurn)
         {
             <footer class="foot">
-                @if (myTurn)
-                {
-                    <div class="hint" role="note">
-                        <span><strong>Hint:</strong> @Hint</span>
-                        <button class="hint-close" aria-label="Close hint. Turn hints back on in Settings" @onclick="CloseHint">✕</button>
-                    </div>
-                }
+                <div class="hint" role="note">
+                    <span><strong>Hint:</strong> @Hint</span>
+                    <button class="hint-close" aria-label="Close hint. Turn hints back on in Settings" @onclick="CloseHint">✕</button>
+                </div>
             </footer>
         }
 
@@ -265,6 +266,11 @@
         if (Game.Try(new Play(cards))) selected.Clear();
     }
 
+    private void DrawTapped()
+    {
+        if (S is { MustDraw: true, Current: 0 }) Game.Try(new Draw());
+    }
+
     private void PileTapped()
     {
         // Two taps within 320 ms pick the pile up; a single tap does nothing.
@@ -321,7 +327,9 @@
 
     // ---------- text ----------
 
-    private const string Hint = "Pull a card up to play · double-tap the pile to pick up";
+    private string Hint => S!.MustDraw
+        ? "Tap the draw pile to pick up your cards"
+        : "Pull a card up to play · double-tap the pile to pick up";
 
     private static string ReadyLabel(PlayerState me) =>
         me.FaceUpPlaced == 3 ? "Ready" : $"Ready ({me.FaceUpPlaced} of 3)";
@@ -356,7 +364,7 @@
     // ---------- drawing helpers ----------
 
     private bool Legal(Card c) =>
-        S!.CanPlayOnPile(c.Rank) && (S.OpeningRank is null || S.OpeningRank == c.Rank);
+        !S!.MustDraw && S.CanPlayOnPile(c.Rank) && (S.OpeningRank is null || S.OpeningRank == c.Rank);
 
     private static IEnumerable<Card> SortedHand(PlayerState p) => p.Hand.OrderBy(c => c.Rank).ThenBy(c => c.Suit);
 
@@ -372,7 +380,7 @@
         [],
         [new("t", 50)],
         [new("t", 29), new("t", 71)],
-        [new("l", 28), new("t", 50), new("r", 28)],
+        [new("l", 80), new("t", 50), new("r", 80)],   // sides sit low, beside the pile, so the top isn't cramped
         [new("l", 80), new("t", 29), new("t", 71), new("r", 80)],
     ];
 

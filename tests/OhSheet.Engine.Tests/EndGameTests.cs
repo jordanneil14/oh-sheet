@@ -191,7 +191,7 @@ public class LegalMovesTests
     /// allowed by the rules, so whole-game tests stop at a repeat and count it as a finished stalemate.
     /// </summary>
     internal static string Position(GameState g) =>
-        $"{g.Current}|{string.Join(",", g.PlayPile)}|{g.DrawPile.Count}|" +
+        $"{g.Current}|{g.MustDraw}|{g.MustPickUp}|{string.Join(",", g.PlayPile)}|{g.DrawPile.Count}|" +
         string.Join(";", g.Players.Select(p =>
             string.Join(",", p.Hand.OrderBy(c => c.Rank).ThenBy(c => c.Suit)) + "/" +
             string.Join(",", p.FaceUp) + "/" + string.Join(",", p.FaceDown)));

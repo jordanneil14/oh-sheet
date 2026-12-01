@@ -116,7 +116,7 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(239, 189, 74, .2); }
 .field .error { margin-top: 6px; }
 .btn-lg { height: 54px; font-size: 1.02rem; }
-.look-preview { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: .4rem 0 .8rem; background: #123a2f; border-bottom: 1px solid var(--line); }
+.look-preview { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: .4rem 0 .8rem; border-bottom: 1px solid var(--line); }
 .look-preview .avatar-svg { border-radius: 50%; background: rgba(0, 0, 0, .25); }
 .look-picker { padding: 0 4px 4px; }
 .look-row-label { display: flex; justify-content: space-between; gap: .6rem; font-size: .8rem; font-weight: 600; color: var(--muted); margin: .9rem 0 .45rem; text-transform: uppercase; letter-spacing: .04em; }
@@ -179,6 +179,12 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 .deck .back:nth-child(3) { transform: translate(4px, -4px); }
 .deck.empty, .burn { border-radius: 8px; border: 1.5px dashed var(--line); }
 .deck.empty .back { display: none; }
+/* After you play from your hand, the draw pile flashes gold until you tap it to draw back up to 3. */
+.deck.must-draw { cursor: pointer; border-radius: 8px; animation: draw-flash .9s ease-in-out infinite; }
+@keyframes draw-flash {
+    0%, 100% { scale: 1; box-shadow: 0 0 0 0 rgba(239, 189, 74, .8); }
+    50% { scale: 1.1; box-shadow: 0 0 0 10px rgba(239, 189, 74, 0), 0 0 18px 4px rgba(239, 189, 74, .7); }
+}
 .burn { display: grid; place-items: center; color: var(--muted); font-family: var(--ui); font-weight: 700; font-size: 17px; }
 .pile-slot { cursor: pointer; touch-action: manipulation; padding: 8px; margin: -8px; border-radius: 12px; }
 .pile { position: relative; width: 56px; height: 80px; transition: margin .2s ease-out; }
@@ -242,7 +248,7 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
     50% { scale: 1.08; box-shadow: 0 6px 16px rgba(0, 0, 0, .3), 0 0 0 10px rgba(239, 189, 74, 0); }
 }
 .settings-modal { width: min(360px, 100%); min-height: 220px; text-align: left; }
-.foot { display: flex; justify-content: center; align-items: center; min-height: 58px; padding: 4px 14px 10px; }   /* keeps its height on the bots' turns too, so the hand doesn't jump */
+.foot { display: flex; justify-content: center; align-items: center; min-height: 58px; padding: 4px 14px 10px; }
 /* The controls hint: a gold bar with a close button at the far right. Closing it turns hints off; Settings turns them back on. */
 .hint { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 13px; line-height: 1.3; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
 .hint > span { flex: 1; }
@@ -274,4 +280,5 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
     .hand .card, .pile { transition: none; }
     .ready:not(:disabled) { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
     .banner.my-turn { animation: none; }
+    .deck.must-draw { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
 }

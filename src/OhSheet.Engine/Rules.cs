@@ -83,6 +83,9 @@ public static class Rules
             {
                 _ when player != state.Current => Refuse(state, "It isn't your turn."),
                 not PickUp when state.MustPickUp => Refuse(state, "That card can't go: double-tap the pile to pick it up."),
+                not Draw when state.MustDraw => Refuse(state, "Tap the draw pile to pick up your cards first."),
+                Draw when !state.MustDraw => Refuse(state, "You don't need to draw now."),
+                Draw => ApplyDraw(state, player),
                 Play m => ApplyPlay(state, player, m.Cards),
                 PickUp => ApplyPickUp(state, player),
                 TakeFaceUp m => ApplyTakeFaceUp(state, player, m.Cards),
@@ -179,9 +182,21 @@ public static class Rules
             OpeningRank = null,
         };
         var events = new List<GameEvent> { new CardsPlayed(player, cards, source) };
-        if (source == Source.Hand) state = DrawUp(state, player, events);
+        // Playing from the hand with cards left to draw: the player draws back up to 3 as a move of its own (a tap on
+        // the draw pile), and only then does the play resolve, so a burn still means drawing up before the extra go.
+        if (source == Source.Hand && NeedToDraw(state, player) > 0)
+            return Accept(state with { MustDraw = true }, events);
 
         return Resolve(state, player, rank, events);
+    }
+
+    private static MoveResult ApplyDraw(GameState state, int player)
+    {
+        var events = new List<GameEvent>();
+        state = DrawUp(state with { MustDraw = false }, player, events);
+        // The cards just played are still on top of the pile, so the play resolves now as it would have without
+        // the pause: burns, 7s and whose turn is next.
+        return Resolve(state, player, state.PlayPile[^1].Rank, events);
     }
 
     private static MoveResult ApplyFlipBlind(GameState state, int player, int slot)
@@ -296,10 +311,13 @@ public static class Rules
             && pile.Skip(pile.Count - CardRules.BurnRunLength).All(c => c.Rank == top);
     }
 
+    private static int NeedToDraw(GameState state, int player) =>
+        Math.Min(state.Ruleset.HandSize - state.Players[player].Hand.Count, state.DrawPile.Count);
+
     private static GameState DrawUp(GameState state, int player, List<GameEvent> events)
     {
         var ps = state.Players[player];
-        var need = Math.Min(state.Ruleset.HandSize - ps.Hand.Count, state.DrawPile.Count);
+        var need = NeedToDraw(state, player);
         if (need <= 0) return state;
 
         events.Add(new CardsDrawn(player, need));
@@ -355,6 +373,10 @@ public static class Rules
             if (state.MustPickUp)
             {
                 moves.Add(new PickUp());
+            }
+            else if (state.MustDraw)
+            {
+                moves.Add(new Draw());
             }
             else if (source == Source.FaceDown)
             {

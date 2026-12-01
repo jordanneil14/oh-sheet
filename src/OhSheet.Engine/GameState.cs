@@ -49,8 +49,10 @@ public sealed record GameState(
     ImmutableList<int> FinishOrder, // seats in finishing order; the last seat is the loser once the game is over
     int? ForfeitedBy,
     int MoveNumber,
-    bool MustPickUp = false)        // the current player flipped a face-down card that couldn't go: it sits on
+    bool MustPickUp = false,        // the current player flipped a face-down card that couldn't go: it sits on
                                     // the pile, and their only move is to pick the pile up
+    bool MustDraw = false)          // the current player played from their hand and must now draw back up to 3
+                                    // (a tap on the draw pile) before the play resolves and the turn moves on
 {
     public int PlayerCount => Players.Length;
 

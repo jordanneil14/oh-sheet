@@ -32,6 +32,7 @@ public sealed class EasyBot(Random rng) : IBot
         }
 
         if (state.Current != seat) return null;
+        if (state.MustDraw) return new Draw();
 
         var legal = Rules.LegalMoves(state, seat);
 
