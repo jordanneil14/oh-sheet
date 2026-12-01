@@ -314,7 +314,7 @@ Alternative if the table animation proves too heavy for MAUI: Unity for the clie
 - `GameState { Ruleset, DrawPile, PlayPile, BurnPile, Players[], CurrentPlayer, Direction, Constraint, MoveNumber, Seed }`.
 - `PlayerState { Id, Hand, FaceUp[3], FaceDown[3], IsOut, FinishPosition, IsBot }`.
 - `Move = Play(cards) | Draw | PickUp | TakeFaceUp(cards) | FlipBlind | PlaceFaceUp(card) | TakeBack(card) | Ready | Forfeit`.
-- Engine API: `LegalMoves(state, player)`, `Apply(state, move) → state + events`, `ViewFor(state, player)`.
+- Engine API: `LegalMoves(state, player)`, `Apply(state, move) → state + events`, `PlayerView.For(state, player)`, which gives one player only what they may see: their own hand, everyone's face-up cards and the pile, and counts for everything else (the table screen draws only from this).
 
 **Relay counts:** the relay keeps daily totals only: rooms opened, games finished (the host's phone sends a bare "game finished" note), and how often each house rule is switched on (from v1.1). Totals carry no names, tokens or IP addresses, so they can't be traced back to a player.
 

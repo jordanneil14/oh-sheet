@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using OhSheet.Engine;
 
 namespace OhSheet.App.Services;
 
@@ -43,4 +44,6 @@ public sealed record RoomMessage(string Type, LobbyView? Lobby = null)
 [JsonSerializable(typeof(Hello))]
 [JsonSerializable(typeof(PrivateRoom.CreateResult))]
 [JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(PlayerView))]
+[JsonSerializable(typeof(List<GameEvent>))]
 internal partial class RoomJson : JsonSerializerContext;

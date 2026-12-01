@@ -66,30 +66,35 @@ public sealed record GameState(
     /// The card the next play has to beat. 8s are invisible, so they are skipped; a 2 resets the pile, so
     /// anything may follow it. Null means anything can be played.
     /// </summary>
-    public Card? EffectiveTop
-    {
-        get
-        {
-            for (var i = PlayPile.Count - 1; i >= 0; i--)
-            {
-                var c = PlayPile[i];
-                if (c.Rank == Rank.Eight) continue;
-                return c.Rank == Rank.Two ? null : c;
-            }
-            return null;
-        }
-    }
+    public Card? EffectiveTop => CardRules.EffectiveTop(PlayPile);
 
-    public bool CanPlayOnPile(Rank rank)
-    {
-        if (CardRules.PlaysOnAnything(rank)) return true;
-        var top = EffectiveTop;
-        return top is null || rank >= top.Value.Rank;
-    }
+    public bool CanPlayOnPile(Rank rank) => CardRules.CanPlayOn(PlayPile, rank);
 }
 
 public static class CardRules
 {
+    /// <summary>
+    /// The card the next play on <paramref name="pile"/> has to beat. 8s are invisible, so they are skipped; a 2
+    /// resets the pile, so anything may follow it. Null means anything can be played.
+    /// </summary>
+    public static Card? EffectiveTop(IReadOnlyList<Card> pile)
+    {
+        for (var i = pile.Count - 1; i >= 0; i--)
+        {
+            var c = pile[i];
+            if (c.Rank == Rank.Eight) continue;
+            return c.Rank == Rank.Two ? null : c;
+        }
+        return null;
+    }
+
+    public static bool CanPlayOn(IReadOnlyList<Card> pile, Rank rank)
+    {
+        if (PlaysOnAnything(rank)) return true;
+        var top = EffectiveTop(pile);
+        return top is null || rank >= top.Value.Rank;
+    }
+
     /// <summary>The power cards, 2s, 7s, 8s and 10s, can go on anything.</summary>
     public static bool PlaysOnAnything(Rank rank) => rank is Rank.Two or Rank.Seven or Rank.Eight or Rank.Ten;
 

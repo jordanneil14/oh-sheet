@@ -23,6 +23,22 @@ public sealed class SoloGame(Profile profile, Unlock unlock)
     private CancellationTokenSource? _toastTimer;
 
     public GameState? State { get; private set; }
+
+    /// <summary>
+    /// The game as the player in seat 0 may see it. The table draws only from this, never from <see cref="State"/>,
+    /// so the same screen works for a guest in an online game, whose phone only ever receives a view.
+    /// </summary>
+    public PlayerView? View
+    {
+        get
+        {
+            if (State is null) return null;
+            if (!ReferenceEquals(_viewOf, State)) (_view, _viewOf) = (PlayerView.For(State, 0), State);
+            return _view;
+        }
+    }
+    private PlayerView? _view;
+    private GameState? _viewOf;
     public IReadOnlyList<Seat> Seats { get; private set; } = [];
     public string Banner { get; private set; } = "";
     public string? Toast { get; private set; }

@@ -7,8 +7,8 @@
 
 @if (S is not null)
 {
-    var me = S.Players[0];
-    var myTurn = S.Phase == Phase.Playing && S.Current == 0;
+    var me = S.Me;
+    var myTurn = S.MyTurn;
     var mustDraw = myTurn && S.MustDraw;
     var spots = Spots[S.PlayerCount - 1];
     var pile = PileView();
@@ -16,11 +16,14 @@
     <main class="table">
         <div class="tablearea @(HasSides(spots) ? "has-sides" : "")">
 
-            @for (var seat = 1; seat < S.PlayerCount; seat++)
+            @* The other players, clockwise from your left. Seats are numbered for the whole table, so they're counted
+               from yours; in solo play you're always seat 0. *@
+            @for (var offset = 1; offset < S.PlayerCount; offset++)
             {
+                var seat = S.SeatAt(offset);
                 var p = S.Players[seat];
                 var info = Game.Seats[seat];
-                var spot = spots[seat - 1];
+                var spot = spots[offset - 1];
                 var position = S.FinishOrder.IndexOf(seat);
                 <div class="seat @(S.Current == seat && S.Phase == Phase.Playing ? "current" : "") @(S.IsOut(seat) ? "out" : "")" style="@SpotStyle(spot)">
                     <div class="who">
@@ -34,7 +37,7 @@
                             var up = p.FaceUp[i];
                             var down = p.FaceDown[i];
                             <div class="stack">
-                                @if (down is not null) { <div class="card mini down"><div class="back"></div></div> }
+                                @if (down) { <div class="card mini down"><div class="back"></div></div> }
                                 @if (up.HasValue) { <div class="@("card mini up" + CardFace.Classes(up.Value))"><CardFace Value="@(up.Value)" /></div> }
                             </div>
                         }
@@ -47,8 +50,8 @@
                     @* After playing from your hand, the draw pile flashes until you tap it to draw back up to 3. *@
                     <div class="slot" role="@(mustDraw ? "button" : null)" tabindex="@(mustDraw ? "0" : null)"
                          aria-label="@(mustDraw ? "Draw pile. Tap to pick up your cards" : null)" @onclick="DrawTapped">
-                        <div class="@("deck" + (S.DrawPile.IsEmpty ? " empty" : "") + (mustDraw ? " must-draw" : ""))" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div>
-                        <div class="cap">Draw @S.DrawPile.Count</div>
+                        <div class="@("deck" + (S.DrawCount == 0 ? " empty" : "") + (mustDraw ? " must-draw" : ""))" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div>
+                        <div class="cap">Draw @S.DrawCount</div>
                     </div>
                     <div class="slot pile-slot" role="button" tabindex="0" aria-label="Pile. Double-tap to pick it up" @onclick="PileTapped">
                         <div class="pile @(S.PlayPile.IsEmpty ? "empty" : "")" style="@pile.Style" aria-label="@pile.Label">
@@ -61,7 +64,7 @@
                         <div class="cap">Pile @S.PlayPile.Count</div>
                     </div>
                     <div class="slot">
-                        <div class="burn" aria-hidden="true">@S.BurnPile.Count</div>
+                        <div class="burn" aria-hidden="true">@S.BurnCount</div>
                         <div class="cap">Burnt</div>
                     </div>
                 </div>
@@ -83,7 +86,7 @@
                 var downKey = "down-" + i;
                 var downLabel = "Face-down card " + (i + 1);
                 <div class="stack">
-                    @if (down is not null)
+                    @if (down)
                     {
                         <div class="card small down" data-card="@downKey" role="button" aria-label="@downLabel"><div class="back"></div></div>
                     }
@@ -93,7 +96,7 @@
                         var dim = myTurn && me.Source == Source.FaceUp && !Legal(u);
                         <div class="@("card small up" + CardFace.Classes(u) + (dim ? " dim" : "") + (selected.Contains(u) ? " sel" : ""))" data-card="@CardFace.Key(u)"><CardFace Value="@(u)" /></div>
                     }
-                    @if (down is null && up is null) { <div class="slot-empty"></div> }
+                    @if (!down && up is null) { <div class="slot-empty"></div> }
                 </div>
             }
         </section>
@@ -191,7 +194,7 @@
 }
 
 @code {
-    private GameState? S => Game.State;
+    private PlayerView? S => Game.View;
     private readonly HashSet<Card> selected = [];
     private ElementReference handEl, mineEl;
     private DotNetObjectReference<TablePage>? self;
@@ -208,7 +211,7 @@
     private void OnGameChanged() => InvokeAsync(() =>
     {
         // Drop selections for cards that are no longer where they were.
-        var me = S?.Players[0];
+        var me = S?.Me;
         if (me is not null) selected.RemoveWhere(c => !me.Hand.Contains(c) && !me.FaceUp.Contains(c));
         StateHasChanged();
     });
@@ -268,7 +271,7 @@
 
     private void DrawTapped()
     {
-        if (S is { MustDraw: true, Current: 0 }) Game.Try(new Draw());
+        if (S is { MustDraw: true, MyTurn: true }) Game.Try(new Draw());
     }
 
     private void PileTapped()
@@ -331,7 +334,7 @@
         ? "Tap the draw pile to pick up your cards"
         : "Pull a card up to play · double-tap the pile to pick up";
 
-    private static string ReadyLabel(PlayerState me) =>
+    private static string ReadyLabel(SeatView me) =>
         me.FaceUpPlaced == 3 ? "Ready" : $"Ready ({me.FaceUpPlaced} of 3)";
 
     private string SeatStatus(int seat)
@@ -340,23 +343,23 @@
         if (S.IsOut(seat)) return "Out · " + Ord(S.FinishOrder.IndexOf(seat));
         if (Game.Thinking == seat) return "Thinking…";
         if (S.Phase == Phase.ChoosingFaceUp && !p.IsReady) return "Choosing…";
-        return p.Hand.Count + " in hand";
+        return p.HandCount + " in hand";
     }
 
-    private string OutLabel() => S!.IsOut(0) ? "You're out · " + Ord(S.FinishOrder.IndexOf(0)) : "";
+    private string OutLabel() => S!.IsOut(S.Seat) ? "You're out · " + Ord(S.FinishOrder.IndexOf(S.Seat)) : "";
 
     private string ResultTitle()
     {
         var loser = S!.Loser ?? 0;
-        if (S.ForfeitedBy == 0) return "You forfeited. Oh Sheet! You're the loser";
-        if (loser == 0) return "Oh Sheet! You're the loser";
+        if (S.ForfeitedBy == S.Seat) return "You forfeited. Oh Sheet! You're the loser";
+        if (loser == S.Seat) return "Oh Sheet! You're the loser";
         return "Oh Sheet! " + Game.Seats[loser].Name + "'s the loser";
     }
 
     private string ResultName(int place)
     {
         var seat = S!.FinishOrder[place];
-        var name = seat == 0 ? "You" : Game.Seats[seat].Name;
+        var name = seat == S.Seat ? "You" : Game.Seats[seat].Name;
         if (place < S.FinishOrder.Count - 1) return name;
         return name + (S.ForfeitedBy is not null ? " · Forfeited" : " · Loser");
     }
@@ -366,7 +369,7 @@
     private bool Legal(Card c) =>
         !S!.MustDraw && S.CanPlayOnPile(c.Rank) && (S.OpeningRank is null || S.OpeningRank == c.Rank);
 
-    private static IEnumerable<Card> SortedHand(PlayerState p) => p.Hand.OrderBy(c => c.Rank).ThenBy(c => c.Suit);
+    private static IEnumerable<Card> SortedHand(SeatView p) => p.Hand.OrderBy(c => c.Rank).ThenBy(c => c.Suit);
 
     private static readonly string[] Ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
     private static string Ord(int i) => i >= 0 && i < Ordinals.Length ? Ordinals[i] : "";

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace OhSheet.Engine;
 
@@ -48,7 +49,24 @@ public sealed record FlipBlind(int Slot) : Move;
 /// <summary>Give up. Allowed at any point, on your turn or not; the game ends and you are the loser.</summary>
 public sealed record Forfeit : Move;
 
-/// <summary>What happened as a result of a move, in order, for the UI to animate and announce.</summary>
+/// <summary>
+/// What happened as a result of a move, in order, for the UI to animate and announce. Every event is public, so the
+/// host can send them to all players as they are: cards only appear in them as they're played, flipped or taken from
+/// face-up, which everyone sees, and drawing reports only how many cards were drawn.
+/// </summary>
+// Tagged with their kind in JSON, so a list of events can be sent from the host's phone and read back.
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "event")]
+[JsonDerivedType(typeof(PlayStarted), "started")]
+[JsonDerivedType(typeof(CardsPlayed), "played")]
+[JsonDerivedType(typeof(CardsDrawn), "drew")]
+[JsonDerivedType(typeof(PileBurned), "burned")]
+[JsonDerivedType(typeof(PlayerSkipped), "skipped")]
+[JsonDerivedType(typeof(PilePickedUp), "pickedUp")]
+[JsonDerivedType(typeof(FaceUpTaken), "tookFaceUp")]
+[JsonDerivedType(typeof(BlindCardFlipped), "flipped")]
+[JsonDerivedType(typeof(PlayerWentOut), "out")]
+[JsonDerivedType(typeof(PlayerForfeited), "forfeited")]
+[JsonDerivedType(typeof(GameOver), "over")]
 public abstract record GameEvent;
 
 public sealed record PlayStarted(int Starter, Rank? OpeningRank) : GameEvent;
