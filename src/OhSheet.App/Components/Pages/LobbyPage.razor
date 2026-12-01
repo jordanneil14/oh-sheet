@@ -102,10 +102,10 @@
             }
             else
             {
-                <p class="muted lobby-note">Waiting for the host to deal.</p>
+                <p class="muted lobby-note">@(Room.Playing && !Room.Table.InProgress ? "A game is being played. You'll be dealt in at the next one." : "Waiting for the host to deal.")</p>
             }
 
-            <button class="btn-ghost btn-block" @onclick="Leave">@(Room.Me == PrivateRoom.Role.Host ? "Close room" : "Leave")</button>
+            <button class="btn-ghost btn-block" @onclick="Leave">@(IsHost && Room.Seats.Count(s => !s.IsBot) > 1 ? "Leave room (someone else will host)" : IsHost ? "Close room" : "Leave")</button>
         }
         else
         {

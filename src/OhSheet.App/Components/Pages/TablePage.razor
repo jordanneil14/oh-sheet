@@ -29,7 +29,7 @@
                 var position = S.FinishOrder.IndexOf(seat);
                 <div class="seat @(S.Current == seat && S.Phase == Phase.Playing ? "current" : "") @(S.IsOut(seat) ? "out" : "")" style="@SpotStyle(spot)">
                     <div class="who">
-                        <span class="avatar has-svg"><Avatar Look="@info.Look" Size="38" Title="@info.Name" />@if (info.IsBot) { <span class="badge">BOT</span> }</span>
+                        <span class="avatar has-svg"><Avatar Look="@info.Look" Size="38" Title="@info.Name" />@if (info.IsBot || info.StandIn) { <span class="badge">BOT</span> }@if (S.Current == seat && S.Phase == Phase.Playing && Game.Timer is { } ring) { <TimerRing Timer="ring" /> }</span>
                         <span class="name">@info.Name</span>
                     </div>
                     <span class="count @(Game.Thinking == seat ? "thinking" : "")">@SeatStatus(seat)</span>
@@ -72,6 +72,15 @@
                 </div>
 
                 <div class="banner @(Game.Toast is not null ? "toast" : myTurn ? "my-turn" : "")" role="status">@(Game.Toast ?? Game.Banner)</div>
+                @if (Game.Timer is { } timer && (myTurn || (S.Phase == Phase.ChoosingFaceUp && !me.IsReady)))
+                {
+                    @* Your own time left, online: the bar empties as the turn (or the face-up choosing) runs out. *@
+                    <div class="turn-bar" @key="timer.EndsAt" aria-hidden="true"><span style="@TimerStyle(timer)"></span></div>
+                }
+                @if (online && Room.Status is { } roomStatus)
+                {
+                    <div class="lobby-status" role="status">@roomStatus</div>
+                }
 
                 @if (S.Phase == Phase.ChoosingFaceUp && !me.IsReady)
                 {
@@ -165,7 +174,7 @@
             <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="leaveTitle" @onclick="KeepPlaying">
                 <div class="panel" @onclick:stopPropagation>
                     <h2 id="leaveTitle">Leave the game?</h2>
-                    <p class="muted" style="margin:0">Leaving forfeits the game, so you'll be the loser.</p>
+                    <p class="muted" style="margin:0">@(online ? "A bot will play your cards for the rest of this game. You stay in the room." : "Leaving forfeits the game, so you'll be the loser.")</p>
                     <button class="btn" @onclick="LeaveGame">Leave</button>
                     <button class="btn-ghost" @onclick="KeepPlaying">Keep playing</button>
                 </div>
@@ -384,6 +393,13 @@
         ? "Tap the draw pile to pick up your cards"
         : "Pull a card up to play · double-tap the pile to pick up";
 
+    /// <summary>Starts the bar part-way through when the timer was already running (a fresh update mid-turn).</summary>
+    internal static string TimerStyle(TurnTimer t)
+    {
+        var left = Math.Clamp((t.EndsAt - DateTime.UtcNow).TotalSeconds, 0, t.TotalSeconds);
+        return FormattableString.Invariant($"animation-duration:{t.TotalSeconds:0.##}s;animation-delay:-{t.TotalSeconds - left:0.##}s");
+    }
+
     private static string ReadyLabel(SeatView me) =>
         me.FaceUpPlaced == 3 ? "Ready" : $"Ready ({me.FaceUpPlaced} of 3)";
 
@@ -391,6 +407,7 @@
     {
         var p = S!.Players[seat];
         if (S.IsOut(seat)) return "Out · " + Ord(S.FinishOrder.IndexOf(seat));
+        if (Game.Seats[seat].Away) return "Lost connection…";
         if (Game.Thinking == seat) return "Thinking…";
         if (S.Phase == Phase.ChoosingFaceUp && !p.IsReady) return "Choosing…";
         return p.HandCount + " in hand";

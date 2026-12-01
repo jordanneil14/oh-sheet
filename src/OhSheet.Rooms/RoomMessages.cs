@@ -11,11 +11,30 @@ namespace OhSheet.Rooms;
 /// </summary>
 public sealed record Hello(string Name, string Look, string Token);
 
-/// <summary>One seat in the lobby or at the table, as the host sends it. Bots are added by the host and run on their phone.</summary>
-public sealed record LobbySeat(string Name, string Look, bool IsHost, bool IsBot = false);
+/// <summary>
+/// One seat in the lobby or at the table, as the host sends it. Bots are added by the host and run on their phone.
+/// At the table, <see cref="Away"/> means the player has lost their connection and has a minute to come back, and
+/// <see cref="StandIn"/> that a bot is playing their cards (they left, or didn't come back in time).
+/// </summary>
+public sealed record LobbySeat(string Name, string Look, bool IsHost, bool IsBot = false, bool Away = false, bool StandIn = false);
 
-/// <summary>The lobby as the host sees it, sent to every guest whenever it changes, with how hard the bots play.</summary>
-public sealed record LobbyView(List<LobbySeat> Seats, Difficulty Difficulty = Difficulty.Easy);
+/// <summary>
+/// The lobby as the host sees it, sent to every guest whenever it changes, with how hard the bots play and whether a
+/// game is being played (someone joining then is dealt in at the next one).
+/// </summary>
+public sealed record LobbyView(List<LobbySeat> Seats, Difficulty Difficulty = Difficulty.Easy, bool Playing = false);
+
+/// <summary>
+/// Everything a new host needs to carry the room on: kept by the backup host's phone (the guest who has been in the
+/// room longest), sent to it by the host after every change, and never shown. <see cref="HostToken"/> is the sending
+/// host's own token, so the new host can hand that seat to a bot.
+/// </summary>
+public sealed record HostBackup(string HostToken, List<LobbySeat> Bots, Difficulty Difficulty, GameBackup? Game);
+
+/// <summary>
+/// A game in progress, hidden cards and all, with who sits in each seat: a player's token, or null for a bot.
+/// </summary>
+public sealed record GameBackup(int Number, int Step, GameState State, List<LobbySeat> Seats, List<string?> Tokens, List<int> StandIns);
 
 /// <summary>
 /// The game as one player may see it, sent by the host to that player after every change. <see cref="Events"/> is
@@ -31,18 +50,21 @@ public sealed record GameUpdate(
     List<GameEvent> Events,
     int? Actor,
     int? Thinking,
-    List<LobbySeat> Seats);
+    List<LobbySeat> Seats,
+    double? SecondsLeft = null);   // on the turn timer (or the face-up timer), as the host sent it
 
 /// <summary>
 /// Messages between phones in a room. The relay passes them through as strings and never reads them; the host's phone
-/// is the only one that decides anything. Guests only ever send their moves.
+/// is the only one that decides anything. Guests send their moves, and say hello again when a new host takes over.
 /// </summary>
 public sealed record RoomMessage(
     string Type,
     LobbyView? Lobby = null,
     GameUpdate? Game = null,
     Move? Move = null,
-    string? Error = null)
+    string? Error = null,
+    Hello? Hello = null,
+    HostBackup? Backup = null)
 {
     /// <summary>Host to everyone: the lobby.</summary>
     public const string LobbyType = "lobby";
@@ -52,11 +74,17 @@ public sealed record RoomMessage(
     public const string MoveType = "move";
     /// <summary>Host to one player: their move was refused, and why.</summary>
     public const string RefusedType = "refused";
+    /// <summary>Guest to a new host: who they are, as they said when they joined.</summary>
+    public const string HelloType = "hello";
+    /// <summary>Host to the backup host: everything needed to take over.</summary>
+    public const string BackupType = "backup";
 
     public static RoomMessage ForLobby(LobbyView lobby) => new(LobbyType, Lobby: lobby);
     public static RoomMessage ForGame(GameUpdate update) => new(GameType, Game: update);
     public static RoomMessage ForMove(Move move) => new(MoveType, Move: move);
     public static RoomMessage Refused(string error) => new(RefusedType, Error: error);
+    public static RoomMessage ForHello(Hello hello) => new(HelloType, Hello: hello);
+    public static RoomMessage ForBackup(HostBackup backup) => new(BackupType, Backup: backup);
 
     public string ToJson() => JsonSerializer.Serialize(this, RoomJson.Default.RoomMessage);
 
@@ -65,6 +93,7 @@ public sealed record RoomMessage(
         try { return JsonSerializer.Deserialize(json, RoomJson.Default.RoomMessage); }
         catch (JsonException) { return null; }   // a garbled or newer message is ignored, not fatal
         catch (NotSupportedException) { return null; }
+        catch (InvalidOperationException) { return null; }
     }
 }
 

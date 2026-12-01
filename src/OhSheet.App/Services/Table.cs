@@ -15,6 +15,8 @@ public interface ITable
     string? Toast { get; }
     /// <summary>The bot whose move is being worked out, if any.</summary>
     int? Thinking { get; }
+    /// <summary>The online turn timer (or face-up timer) for whoever must act now; null when there is none.</summary>
+    TurnTimer? Timer { get; }
     event Action? Changed;
 
     /// <summary>
@@ -24,9 +26,12 @@ public interface ITable
     bool Try(Move move);
 }
 
+/// <summary>A countdown: when it runs out (on this phone's clock) and how long it was in all.</summary>
+public sealed record TurnTimer(DateTime EndsAt, double TotalSeconds);
+
 /// <summary>
 /// An online game as this phone shows it, built only from the <see cref="GameUpdate"/>s the host sends it. The host's
-/// own phone fills it the same way, from the updates its game hands to seat 0.
+/// own phone fills it the same way, from the updates its game hands to its own seat.
 /// </summary>
 public sealed class RoomTable : ITable
 {
@@ -41,6 +46,7 @@ public sealed class RoomTable : ITable
     public string Banner { get; private set; } = "";
     public string? Toast { get; private set; }
     public int? Thinking { get; private set; }
+    public TurnTimer? Timer { get; private set; }
     /// <summary>Which game in the room this is (see <see cref="GameUpdate.Number"/>); 0 before the first deal.</summary>
     public int Number { get; private set; }
     private int Step { get; set; }
@@ -57,12 +63,26 @@ public sealed class RoomTable : ITable
         Step = update.Step;
         View = update.View;
         Thinking = update.Thinking;
-        Seats = [.. update.Seats.Select(s => new Seat(s.Name, AvatarLook.Decode(s.Look), s.IsBot))];
+        Seats = [.. update.Seats.Select(s => new Seat(s.Name, AvatarLook.Decode(s.Look), s.IsBot, s.Away, s.StandIn))];
+        Timer = Countdown(update, Timer);
         // An update with nothing new (a bot starting to think) keeps the banner as it was.
         if (fresh || update.Events.Count > 0)
             Banner = TableText.Banner(View, [.. Seats.Select(s => s.Name)], update.Events, update.Actor);
         if (update.Events.Any(e => e is PileBurned)) SoloGame.Buzz();
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// The timer from an update, on this phone's clock. Updates that only show a bot thinking keep the same deadline, so
+    /// the ring isn't restarted unless the deadline really moved.
+    /// </summary>
+    private static TurnTimer? Countdown(GameUpdate update, TurnTimer? current)
+    {
+        if (update.SecondsLeft is not { } left) return null;
+        var ends = DateTime.UtcNow.AddSeconds(left);
+        if (current is not null && Math.Abs((current.EndsAt - ends).TotalSeconds) < 1) return current;
+        var total = update.View.Phase == Phase.ChoosingFaceUp ? RoomGame.ChooseTime : RoomGame.TurnTime;
+        return new TurnTimer(ends, total.TotalSeconds);
     }
 
     public bool Try(Move move)
@@ -93,6 +113,7 @@ public sealed class RoomTable : ITable
         Number = 0;
         Step = 0;
         Thinking = null;
+        Timer = null;
         Banner = "";
         Toast = null;
         Changed?.Invoke();

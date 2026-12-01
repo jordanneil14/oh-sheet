@@ -5,8 +5,11 @@ using OhSheet.Rooms;
 
 namespace OhSheet.App.Services;
 
-/// <summary>Who sits in a seat. Seat 0 is always the player; the rest are bots.</summary>
-public sealed record Seat(string Name, AvatarLook Look, bool IsBot);
+/// <summary>
+/// Who sits in a seat. In solo play seat 0 is always the player and the rest are bots. Online, <paramref name="Away"/>
+/// means a player lost their connection and <paramref name="StandIn"/> that a bot is playing their cards.
+/// </summary>
+public sealed record Seat(string Name, AvatarLook Look, bool IsBot, bool Away = false, bool StandIn = false);
 
 /// <summary>
 /// Runs a solo game: you in seat 0 against 1–4 bots, all of one difficulty. It applies your moves, drives the bots
@@ -44,6 +47,8 @@ public sealed class SoloGame(Profile profile, Unlock unlock) : ITable
     public string Banner { get; private set; } = "";
     public string? Toast { get; private set; }
     public int? Thinking { get; private set; }
+    /// <summary>Solo games have no turn timer.</summary>
+    public TurnTimer? Timer => null;
 
     /// <summary>How strong this game's bots are; kept for rematches and saved with the game.</summary>
     public Difficulty Difficulty { get; private set; }

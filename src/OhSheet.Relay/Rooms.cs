@@ -9,7 +9,10 @@ namespace OhSheet.Relay;
 /// </summary>
 public sealed class Rooms(TimeProvider clock)
 {
-    /// <summary>How long a room waits for a host who lost their connection before it closes.</summary>
+    /// <summary>
+    /// How long a room waits for a host who lost their connection before handing it to the backup host (or closing it,
+    /// with no guests left).
+    /// </summary>
     public static readonly TimeSpan HostGrace = TimeSpan.FromSeconds(60);
 
     // No vowels, so a code can never spell a word; no letters that look like numbers.
@@ -24,10 +27,13 @@ public sealed class Rooms(TimeProvider clock)
     {
         public string Code { get; } = code;
         /// <summary>A secret only the host's phone holds, so it can reclaim the room after reconnecting.</summary>
-        public string HostKey { get; } = hostKey;
+        public string HostKey { get; set; } = hostKey;
         public string? HostConnection { get; set; } = hostConnection;
         public DateTimeOffset? HostLostAt { get; set; }
-        public HashSet<string> Guests { get; } = [];
+        /// <summary>Guests in the order they joined.</summary>
+        public List<string> Guests { get; } = [];
+        /// <summary>The guest the host chose to take over if they go: the one holding a copy of the game.</summary>
+        public string? Backup { get; set; }
         public bool HostAway => HostConnection is null;
     }
 
@@ -41,7 +47,7 @@ public sealed class Rooms(TimeProvider clock)
             LeaveLocked(hostConnection);
             string code;
             do code = NewCode(); while (_rooms.ContainsKey(code));
-            var room = new Room(code, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)), hostConnection);
+            var room = new Room(code, NewKey(), hostConnection);
             _rooms[code] = room;
             _byConnection[hostConnection] = room;
             return room;
@@ -99,40 +105,68 @@ public sealed class Rooms(TimeProvider clock)
     public enum LeaveKind { NotInARoom, Guest, Host }
 
     /// <summary>
-    /// <paramref name="connection"/> leaves or drops. A guest is simply removed. A host leaves the room waiting:
-    /// it closes if they don't come back within <see cref="HostGrace"/> (see <see cref="CloseIfHostStillAway"/>).
+    /// <paramref name="connection"/> leaves or drops. A guest is simply removed. A host leaves the room waiting: it
+    /// is handed over if they don't come back within <see cref="HostGrace"/> (see <see cref="HandOverIfHostStillAway"/>).
     /// </summary>
     public (LeaveKind Kind, Room? Room) Leave(string connection)
     {
         lock (_lock) return LeaveLocked(connection);
     }
 
-    /// <summary>Closes the room if its host is still away after the grace period. Returns the guests to tell.</summary>
-    public string[]? CloseIfHostStillAway(Room room)
+    /// <summary>Whether a room with this code is open.</summary>
+    public bool IsOpen(string code)
+    {
+        lock (_lock) return _rooms.ContainsKey(Normalise(code));
+    }
+
+    /// <summary>The host names the guest who takes over if they go. Ignored unless that guest is in the room.</summary>
+    public void SetBackup(Room room, string guest)
+    {
+        lock (_lock)
+            if (room.Guests.Contains(guest)) room.Backup = guest;
+    }
+
+    /// <summary>What became of a room whose host went: handed to <see cref="NewHost"/>, or closed with nobody left.</summary>
+    public sealed record HandOver(string? NewHost, string? HostKey, string[] Guests);
+
+    /// <summary>
+    /// The host has gone for good: the backup host (or, failing that, the guest who joined first) becomes the host with
+    /// a new key, so the old host's phone can't take the room back. With no guests, the room closes.
+    /// </summary>
+    public HandOver HandOverRoom(Room room)
+    {
+        lock (_lock)
+        {
+            if (room.HostConnection is { } old)
+            {
+                _byConnection.Remove(old);
+                room.HostConnection = null;
+            }
+            if (room.Guests.Count == 0)
+            {
+                _rooms.Remove(room.Code);
+                return new HandOver(null, null, []);
+            }
+            var next = room.Backup is { } backup && room.Guests.Contains(backup) ? backup : room.Guests[0];
+            room.Guests.Remove(next);
+            room.Backup = null;
+            room.HostConnection = next;
+            room.HostLostAt = null;
+            room.HostKey = NewKey();
+            return new HandOver(next, room.HostKey, [.. room.Guests]);
+        }
+    }
+
+    /// <summary>
+    /// Hands the room over if its host is still away after the grace period; null if they came back (or it's gone).
+    /// </summary>
+    public HandOver? HandOverIfHostStillAway(Room room)
     {
         lock (_lock)
         {
             if (!room.HostAway || room.HostLostAt is not { } lost || clock.GetUtcNow() - lost < HostGrace) return null;
-            if (!_rooms.Remove(room.Code)) return null;
-            foreach (var guest in room.Guests) _byConnection.Remove(guest);
-            var guests = room.Guests.ToArray();
-            room.Guests.Clear();
-            return guests;
-        }
-    }
-
-    /// <summary>The host ends the room on purpose. Returns the guests to tell.</summary>
-    public string[] Close(Room room)
-    {
-        lock (_lock)
-        {
-            _rooms.Remove(room.Code);
-            if (room.HostConnection is { } host) _byConnection.Remove(host);
-            foreach (var guest in room.Guests) _byConnection.Remove(guest);
-            var guests = room.Guests.ToArray();
-            room.Guests.Clear();
-            room.HostConnection = null;
-            return guests;
+            if (!_rooms.ContainsKey(room.Code)) return null;
+            return HandOverRoom(room);
         }
     }
 
@@ -146,8 +180,11 @@ public sealed class Rooms(TimeProvider clock)
             return (LeaveKind.Host, room);
         }
         room.Guests.Remove(connection);
+        if (room.Backup == connection) room.Backup = null;
         return (LeaveKind.Guest, room);
     }
+
+    private static string NewKey() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
     private static string NewCode() =>
         string.Create(CodeLength, 0, (span, _) =>
