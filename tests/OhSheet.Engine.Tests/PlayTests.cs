@@ -58,11 +58,30 @@ public class PlayTests
     [Fact]
     public void The_hand_is_drawn_back_up_to_three()
     {
-        var g = Playing(["9S 9H 4C", "3H"], draw: "5D 6D 7D").Do(0, P("9S 9H")).Do(0, new Draw());
+        var g = Playing(["9S 9H 4C", "3H"], draw: "5D 6D 7D").Do(0, P("9S 9H")).Do(0, new Draw()).Do(0, new Draw());
 
         Assert.Equal(3, g.Players[0].Hand.Count);
         Assert.Equal([C("7D")], g.DrawPile);
         Assert.Equal(1, g.Current);
+    }
+
+    [Fact]
+    public void Each_tap_on_the_draw_pile_draws_one_card()
+    {
+        var g = Playing(["9S 9H 4C", "3H"], draw: "5D 6D 7D").Do(0, P("9S 9H"));
+        Assert.Equal(2, PlayerView.For(g, 0).CardsToDraw);
+
+        g = g.Do(0, new Draw());
+        Assert.Equal(2, g.Players[0].Hand.Count);
+        Assert.True(g.MustDraw);   // still your turn: one more to draw
+        Assert.Equal(0, g.Current);
+        Assert.Equal(1, PlayerView.For(g, 0).CardsToDraw);
+        Assert.Equal(1, PlayerView.For(g, 1).CardsToDraw);   // everyone can see how many are left
+
+        g = g.Do(0, new Draw());
+        Assert.False(g.MustDraw);
+        Assert.Equal(1, g.Current);
+        Assert.Equal(0, PlayerView.For(g, 0).CardsToDraw);
     }
 
     [Fact]
@@ -201,6 +220,9 @@ public class PowerCardTests
     {
         var g = Playing(["10S 3H", "9H"], draw: "4C 5C 6C").Do(0, P("10S"));
         Assert.Single(g.PlayPile);   // the burn waits for the draw
+
+        g = g.Do(0, new Draw());
+        Assert.Single(g.PlayPile);   // one card still to draw, so the burn still waits
 
         g = g.Do(0, new Draw());
         Assert.Empty(g.PlayPile);

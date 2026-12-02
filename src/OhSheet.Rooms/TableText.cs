@@ -32,7 +32,7 @@ public static class TableText
         {
             var top = v.PlayPile.Count > 0 ? v.PlayPile[^1] : (Card?)null;
             turn = v.MustPickUp ? "Double-tap the pile to pick it up"
-                : v.MustDraw ? "Tap the draw pile to pick up your cards"
+                : v.MustDraw ? DrawPrompt(v)
                 : v.OpeningRank is { } open ? $"You start: play your {Card.RankLabel(open)}"
                 : top?.Rank == Rank.Eight && v.EffectiveTop is { } beneath ? $"Your turn: play on the {Card.RankLabel(beneath.Rank)} beneath"
                 : v.Me.Source == Source.FaceDown ? "Your turn: flip a face-down card"
@@ -45,6 +45,10 @@ public static class TableText
         }
         return happened is null ? turn : $"{happened} · {turn}";
     }
+
+    /// <summary>"Tap the draw pile to pick up 2 cards": one tap a card, so it counts down as they tap.</summary>
+    public static string DrawPrompt(PlayerView v) =>
+        v.CardsToDraw == 1 ? "Tap the draw pile to pick up 1 card" : $"Tap the draw pile to pick up {v.CardsToDraw} cards";
 
     /// <summary>One line for the most telling thing in <paramref name="events"/>, or null if none is worth saying.</summary>
     public static string? Describe(IEnumerable<GameEvent> events, int actor, int viewer, IReadOnlyList<string> names)

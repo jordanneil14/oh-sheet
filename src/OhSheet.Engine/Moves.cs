@@ -36,8 +36,9 @@ public sealed record Play : Move
 }
 
 /// <summary>
-/// After playing from the hand: draw back up to 3 from the draw pile. Until then it stays your turn
-/// (<see cref="GameState.MustDraw"/>); afterwards the turn moves on, or you go again after a burn.
+/// After playing from the hand: draw one card from the draw pile. You draw again (each a tap on the pile) until your
+/// hand is back up to 3 or the pile is empty; until then it stays your turn (<see cref="GameState.MustDraw"/>), and
+/// afterwards the turn moves on, or you go again after a burn.
 /// </summary>
 public sealed record Draw : Move;
 

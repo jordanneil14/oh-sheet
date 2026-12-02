@@ -48,7 +48,7 @@ The goal is to get rid of every card; the last player still holding cards is the
 **A turn**
 
 1. Play one card, or several of the same rank, that is equal to or higher than the top of the pile (aces high).
-2. If the hand drops below 3 cards and the draw pile has cards, the player taps the draw pile to draw back up to 3. Until they do, it stays their turn and the draw pile flashes; nothing else can be played. Bots draw straight after playing.
+2. If the hand drops below 3 cards and the draw pile has cards, the player draws back up to 3 one card at a time, a tap on the draw pile for each card ("Tap the draw pile to pick up 2 cards" counts down). Until they have, it stays their turn and the draw pile flashes; nothing else can be played. Bots draw all their cards straight after playing.
 3. If you cannot or choose not to play, pick up the entire pile. Your turn carries on: you must then play a card onto the now-empty pile, where anything goes.
 4. With the draw pile and hand empty, play from face-up cards. Instead of playing or picking up the pile, a player with an empty hand may take one of their face-up cards, or several of the same rank (both 8s, say), back into their hand; the pile stays where it is and their turn ends. With those gone, flip one blind card: if it is legal it plays, otherwise it goes on the pile and you must pick up the pile (that card included) and, as with any pick-up, then play a card from your hand.
 5. You are out when your blind cards are gone. Play continues until one player remains.

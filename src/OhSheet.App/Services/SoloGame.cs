@@ -218,8 +218,9 @@ public sealed class SoloGame(Profile profile) : ITable
         var move = thinking.Result;
         if (move is null) return;
         var result = Rules.Apply(state, seat, move);
-        // Bots draw back up straight after playing, with no second pause; the banner reports the play, not the draw.
-        if (result.State is { MustDraw: true } drawing && drawing.Current == seat)
+        // Bots draw back up straight after playing, every card at once with no second pause; the banner reports the play,
+        // not the draw.
+        while (result is { Ok: true, State: { MustDraw: true } drawing } && drawing.Current == seat)
         {
             var drawn = Rules.Apply(drawing, seat, new Draw());
             result = drawn with { Events = [.. result.Events, .. drawn.Events] };

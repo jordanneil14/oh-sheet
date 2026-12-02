@@ -51,7 +51,7 @@
                 <div class="piles">
                     @* After playing from your hand, the draw pile flashes until you tap it to draw back up to 3. *@
                     <div class="slot" role="@(mustDraw ? "button" : null)" tabindex="@(mustDraw ? "0" : null)"
-                         aria-label="@(mustDraw ? "Draw pile. Tap to pick up your cards" : null)" @onclick="DrawTapped">
+                         aria-label="@(mustDraw ? "Draw pile. " + TableText.DrawPrompt(S) : null)" @onclick="DrawTapped">
                         <div class="@("deck" + (S.DrawCount == 0 ? " empty" : "") + (mustDraw ? " must-draw" : ""))" aria-hidden="true"><div class="back"></div><div class="back"></div><div class="back"></div></div>
                         <div class="cap">Draw @S.DrawCount</div>
                     </div>
@@ -402,7 +402,7 @@
     // ---------- text ----------
 
     private string Hint => S!.MustDraw
-        ? "Tap the draw pile to pick up your cards"
+        ? TableText.DrawPrompt(S)
         : "Pull a card up to play · double-tap the pile to pick up";
 
     /// <summary>Starts the bar part-way through when the timer was already running (a fresh update mid-turn).</summary>

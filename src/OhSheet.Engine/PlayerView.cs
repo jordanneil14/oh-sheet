@@ -44,7 +44,8 @@ public sealed record PlayerView(
     int? ForfeitedBy,
     int MoveNumber,
     bool MustPickUp,
-    bool MustDraw)
+    bool MustDraw,
+    int CardsToDraw = 0)   // while the current player must draw: how many more taps on the draw pile
 {
     public static PlayerView For(GameState state, int seat)
     {
@@ -61,7 +62,7 @@ public sealed record PlayerView(
         return new PlayerView(
             seat, state.Phase, players, state.DrawPile.Count, state.PlayPile, state.BurnPile.Count,
             state.Dealer, state.Current, state.OpeningRank, state.FinishOrder, state.ForfeitedBy, state.MoveNumber,
-            state.MustPickUp, state.MustDraw);
+            state.MustPickUp, state.MustDraw, state.MustDraw ? Rules.NeedToDraw(state, state.Current) : 0);
     }
 
     public SeatView Me => Players[Seat];

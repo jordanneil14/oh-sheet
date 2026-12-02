@@ -400,11 +400,14 @@ public sealed class RoomGame
         }
     }
 
-    /// <summary>Bots (and timed-out turns) draw back up straight after playing, with no second pause.</summary>
+    /// <summary>Bots (and timed-out turns) draw back up straight after playing, every card at once, with no second pause.</summary>
     private static MoveResult WithDraw(MoveResult result, int seat)
     {
-        if (result.State is not { MustDraw: true } drawing || drawing.Current != seat) return result;
-        var drawn = Rules.Apply(drawing, seat, new Draw());
-        return drawn with { Events = [.. result.Events, .. drawn.Events] };
+        while (result is { Ok: true, State: { MustDraw: true } drawing } && drawing.Current == seat)
+        {
+            var drawn = Rules.Apply(drawing, seat, new Draw());
+            result = drawn with { Events = [.. result.Events, .. drawn.Events] };
+        }
+        return result;
     }
 }

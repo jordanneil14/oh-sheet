@@ -182,18 +182,23 @@ public static class Rules
             OpeningRank = null,
         };
         var events = new List<GameEvent> { new CardsPlayed(player, cards, source) };
-        // Playing from the hand with cards left to draw: the player draws back up to 3 as a move of its own (a tap on
-        // the draw pile), and only then does the play resolve, so a burn still means drawing up before the extra go.
+        // Playing from the hand with cards left to draw: the player draws back up to 3 one card at a time, each a move of
+        // its own (a tap on the draw pile), and only then does the play resolve, so a burn still means drawing up before
+        // the extra go.
         if (source == Source.Hand && NeedToDraw(state, player) > 0)
             return Accept(state with { MustDraw = true }, events);
 
         return Resolve(state, player, rank, events);
     }
 
+    /// <summary>One card from the draw pile. Until the hand is back up to 3 (or the pile is empty) it's still a draw.</summary>
     private static MoveResult ApplyDraw(GameState state, int player)
     {
         var events = new List<GameEvent>();
-        state = DrawUp(state with { MustDraw = false }, player, events);
+        state = DrawUp(state, player, events, most: 1);
+        if (NeedToDraw(state, player) > 0) return Accept(state, events);
+
+        state = state with { MustDraw = false };
         // The cards just played are still on top of the pile, so the play resolves now as it would have without
         // the pause: burns, 7s and whose turn is next.
         return Resolve(state, player, state.PlayPile[^1].Rank, events);
@@ -311,13 +316,14 @@ public static class Rules
             && pile.Skip(pile.Count - CardRules.BurnRunLength).All(c => c.Rank == top);
     }
 
-    private static int NeedToDraw(GameState state, int player) =>
+    /// <summary>How many cards <paramref name="player"/> must draw to get back up to 3, as far as the draw pile allows.</summary>
+    internal static int NeedToDraw(GameState state, int player) =>
         Math.Min(state.Ruleset.HandSize - state.Players[player].Hand.Count, state.DrawPile.Count);
 
-    private static GameState DrawUp(GameState state, int player, List<GameEvent> events)
+    private static GameState DrawUp(GameState state, int player, List<GameEvent> events, int most = int.MaxValue)
     {
         var ps = state.Players[player];
-        var need = NeedToDraw(state, player);
+        var need = Math.Min(NeedToDraw(state, player), most);
         if (need <= 0) return state;
 
         events.Add(new CardsDrawn(player, need));

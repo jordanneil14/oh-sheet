@@ -51,8 +51,9 @@ public sealed record GameState(
     int MoveNumber,
     bool MustPickUp = false,        // the current player flipped a face-down card that couldn't go: it sits on
                                     // the pile, and their only move is to pick the pile up
-    bool MustDraw = false)          // the current player played from their hand and must now draw back up to 3
-                                    // (a tap on the draw pile) before the play resolves and the turn moves on
+    bool MustDraw = false)          // the current player played from their hand and must now draw back up to 3,
+                                    // one card per tap on the draw pile, before the play resolves and the turn
+                                    // moves on
 {
     public int PlayerCount => Players.Length;
 
