@@ -16,16 +16,21 @@ public sealed class RelayFixture : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Clock));
 
-    public async Task<Phone> Phone()
+    /// <param name="asTheApp">
+    /// Use only the JSON the app has (OhSheet.Rooms.RelayJson), with no fallback, as a trimmed release build does: any
+    /// call with a type missing from that list then fails here as it would on a phone.
+    /// </param>
+    public async Task<Phone> Phone(bool asTheApp = false)
     {
         var server = Server;
-        var connection = new HubConnectionBuilder()
+        var builder = new HubConnectionBuilder()
             .WithUrl(new Uri(server.BaseAddress, "relay"), o =>
             {
                 o.HttpMessageHandlerFactory = _ => server.CreateHandler();
                 o.Transports = HttpTransportType.LongPolling;
-            })
-            .Build();
+            });
+        if (asTheApp) builder.AddJsonProtocol(o => OhSheet.Rooms.RelayJson.Use(o.PayloadSerializerOptions));
+        var connection = builder.Build();
         var phone = new Phone(connection);
         await connection.StartAsync();
         return phone;
@@ -270,4 +275,42 @@ public sealed class RelayTests : IClassFixture<RelayFixture>
         Assert.NotNull(await thief.Connection.InvokeAsync<string?>("ResumeHost", room.Code, "00"));
     }
 
+}
+
+/// <summary>Phones set up exactly as the app's release build is, making every kind of call the app makes.</summary>
+public sealed class AppJsonTests : IClassFixture<RelayFixture>
+{
+    private readonly RelayFixture _relay;
+
+    public AppJsonTests(RelayFixture relay) => _relay = relay;
+
+    [Fact]
+    public async Task Every_call_the_app_makes_works_with_only_the_apps_json()
+    {
+        await using var host = await _relay.Phone(asTheApp: true);
+        await using var guest = await _relay.Phone(asTheApp: true);
+
+        // A version number goes out, a room comes back.
+        var opened = await host.Connection.InvokeAsync<OhSheet.Rooms.RoomOpened>("CreateRoom", OhSheet.Rooms.RoomProtocol.Version);
+        Assert.Null(opened.Error);
+        Assert.Null(await guest.Connection.InvokeAsync<string?>("JoinRoom", opened.Code, OhSheet.Rooms.RoomProtocol.Version, "Nana"));
+        Assert.Equal("joined Nana", host.Next());
+        var nana = host.LastJoined!;
+
+        // Messages, the backup, a finished game and a rejoin attempt with the wrong key.
+        await guest.Connection.InvokeAsync("ToHost", "play");
+        Assert.Equal("from player play", host.Next());
+        await host.Connection.InvokeAsync("ToPlayer", nana, "view");
+        Assert.Equal("from host view", guest.Next());
+        await host.Connection.InvokeAsync("ToEveryone", "lobby");
+        Assert.Equal("from host lobby", guest.Next());
+        await host.Connection.InvokeAsync("SetBackup", nana);
+        await host.Connection.InvokeAsync("GameFinished");
+        await using var other = await _relay.Phone(asTheApp: true);
+        Assert.Equal(RelayHub.NotHost, await other.Connection.InvokeAsync<string?>("ResumeHost", opened.Code, "00"));
+
+        // Leaving tells the host with a true/false flag.
+        await guest.Connection.InvokeAsync("LeaveRoom");
+        Assert.Equal("left on purpose", host.Next());
+    }
 }

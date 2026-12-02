@@ -115,3 +115,26 @@ public static class RoomProtocol
     /// <summary>2: hand-over to a backup host, stand-in bots and turn timers (private rooms step 4).</summary>
     public const int Version = 2;
 }
+
+/// <summary>The relay's reply to CreateRoom: the room's code and the host's key, or why it couldn't open one.</summary>
+public sealed record RoomOpened(string? Code, string? HostKey, string? Error);
+
+/// <summary>
+/// The JSON a phone needs for its calls to the relay: every argument and reply type (room codes, versions, flags).
+/// Release builds of the app are trimmed and can only read and write the types listed here, so a missing one makes
+/// a call fail on the phone before it's even sent ("Couldn't reach the game server").
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(RoomOpened))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(object))]
+public partial class RelayJson : JsonSerializerContext
+{
+    /// <summary>
+    /// Makes a SignalR connection use only this list, with no fallback, exactly as a release build does: the app calls
+    /// it, and so do the relay tests, so a call with an unlisted type fails in the tests too.
+    /// </summary>
+    public static void Use(JsonSerializerOptions options) => options.TypeInfoResolver = Default;
+}

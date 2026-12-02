@@ -98,7 +98,7 @@ public sealed class PrivateRoom
         try
         {
             var connection = await ConnectAsync();
-            var result = await connection.InvokeAsync<CreateResult>("CreateRoom", AppVersion);
+            var result = await connection.InvokeAsync<RoomOpened>("CreateRoom", AppVersion);
             if (result.Error is not null) { await DropAsync(); return result.Error; }
 
             Me = Role.Host;
@@ -477,8 +477,8 @@ public sealed class PrivateRoom
     {
         var connection = new HubConnectionBuilder()
             .WithUrl(relay.Url)
-            // The relay's replies are read with JSON code built at compile time, as release builds are trimmed.
-            .AddJsonProtocol(o => o.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, RelayJson.Default))
+            // Calls to the relay use JSON code built at compile time, as release builds are trimmed (see RelayJson).
+            .AddJsonProtocol(o => RelayJson.Use(o.PayloadSerializerOptions))
             // Phones lose signal: keep trying for about a minute, which matches how long a room waits for its host.
             .WithAutomaticReconnect([TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5),
                                      TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(20)])
@@ -616,16 +616,4 @@ public sealed class PrivateRoom
         Console.WriteLine($"OhSheet: relay error: {e}");
         return "Couldn't reach the game server. Check your connection and try again.";
     }
-
-    /// <summary>The relay's reply to CreateRoom.</summary>
-    public sealed record CreateResult(string? Code, string? HostKey, string? Error);
 }
-
-/// <summary>
-/// The relay's own replies (room codes, errors), read with JSON code built at compile time like the room messages, as
-/// release builds are trimmed.
-/// </summary>
-[System.Text.Json.Serialization.JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[System.Text.Json.Serialization.JsonSerializable(typeof(PrivateRoom.CreateResult))]
-[System.Text.Json.Serialization.JsonSerializable(typeof(string))]
-internal partial class RelayJson : System.Text.Json.Serialization.JsonSerializerContext;
