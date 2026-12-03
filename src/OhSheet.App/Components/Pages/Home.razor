@@ -21,8 +21,14 @@
                 }
                 @if (RoomsAvailable)
                 {
-                    <button class="btn btn-block" @onclick='() => StartRoom("host")'>Start Private Room</button>
-                    <button class="btn-ghost btn-block" @onclick='() => StartRoom("join")'>Join with Code</button>
+                    @* Locked until the unlock is bought: a tap opens the popup saying what it gets you. *@
+                    var locked = !Unlock.IsUnlocked;
+                    <button class="btn btn-block" @onclick='() => StartRoom("host")'>
+                        @if (locked) { <span aria-hidden="true">🔒 </span> }Start Private Room
+                    </button>
+                    <button class="btn-ghost btn-block" @onclick='() => StartRoom("join")'>
+                        @if (locked) { <span aria-hidden="true">🔒 </span> }Join with Code
+                    </button>
                 }
                 else
                 {
@@ -32,14 +38,6 @@
                 }
             </div>
 
-            @if (RoomsAvailable && !Unlock.IsUnlocked)
-            {
-                @* Shown from the start, so running out is never a surprise. *@
-                <p class="version">
-                    @(Unlock.FreeGamesLeft == 1 ? "1 free online game left" : $"{Unlock.FreeGamesLeft} free online games left") ·
-                    <a class="link" href="unlock">Unlock for £0.99</a>
-                </p>
-            }
             <p class="version">
                 @* "What's new" comes back with the next version; v1.0 has nothing to compare against. *@
                 @Version ·
@@ -47,6 +45,17 @@
             </p>
         </div>
     </main>
+
+    @if (offerFor is not null)
+    {
+        <div class="overlay" @onclick="CloseOffer">
+            <div class="panel unlock-panel" role="dialog" aria-modal="true" aria-labelledby="offerTitle" @onclick:stopPropagation>
+                <button class="release-notes-close" aria-label="Close" @onclick="CloseOffer">✕</button>
+                <UnlockOffer TitleId="offerTitle" OnUnlocked="Unlocked" />
+                <button class="btn-ghost btn-block" @onclick="CloseOffer">Not now</button>
+            </div>
+        </div>
+    }
 }
 
 @code {
@@ -64,6 +73,17 @@
         ready = true;
     }
 
+    // Once per launch, a quiet look in the store for an unlock this phone doesn't know about yet: a promo code
+    // redeemed in the Play Store, a payment that's just gone through, or a purchase made before a reinstall.
+    private static bool checkedStore;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || checkedStore || Unlock.IsUnlocked) return;
+        checkedStore = true;
+        if (await Unlock.RefreshAsync()) StateHasChanged();
+    }
+
     private void Resume()
     {
         if (Game.TryResume()) Nav.NavigateTo("table");
@@ -77,11 +97,22 @@
     // deployed (RelayAddress.Hosted). Until then release builds keep the locked button.
     private static bool RoomsAvailable => RelayAddress.Available;
 
-    // Out of free online games, hosting or joining a room opens the unlock screen instead (a game counts once it's
-    // dealt). Solo play is never limited.
+    // Private rooms need the unlock: until it's bought, hosting or joining opens the popup instead. Once it's bought
+    // there, the player carries straight on to the room they asked for. Solo play is never limited.
+    private string? offerFor;
+
     private void StartRoom(string page)
     {
-        if (!Unlock.CanPlayOnline) { Nav.NavigateTo("unlock"); return; }
+        if (!Unlock.CanPlayOnline) { offerFor = page; return; }
         Nav.NavigateTo(Profile.Exists ? page : $"profile?next={page}");
+    }
+
+    private void CloseOffer() => offerFor = null;
+
+    private void Unlocked()
+    {
+        var page = offerFor;
+        offerFor = null;
+        if (page is not null) StartRoom(page);
     }
 }

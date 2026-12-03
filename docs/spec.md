@@ -32,7 +32,7 @@ The app has no analytics, so every metric comes from the store consoles or from 
 | Private rooms created per day | Rising week on week | Relay count of rooms opened |
 | Crash-free sessions | 99.5% | Xcode Organizer and Play Console Android vitals |
 | Store rating | 4.5+ | Store listings |
-| Players who unlock after their free online games | 10%+ | App Store Connect and Play Console sales reports, against installs |
+| Players who unlock online play | 10%+ | App Store Connect and Play Console sales reports, against installs |
 
 ## Core rules (default ruleset)
 
@@ -135,7 +135,7 @@ Everything the player touches sits in the bottom half of a portrait screen; oppo
 
 **Screen list**
 
-1. Home: Play vs bots, Private room, Join with code, profile and settings. Until the game is unlocked, Home also shows the free online games left and an Unlock for £0.99 button.
+1. Home: Play vs bots, Private room, Join with code, profile and settings. Until online play is unlocked, Private room and Join with code show a lock, and tapping either opens the unlock popup.
 2. Room lobby: seats, room code and share button, ruleset summary, host controls, Ready. The host can add bots (Add a bot, with refresh and remove on each, like New Game) and pick one difficulty for all of them, remembered for the next room; bots show a Bot badge and guests see the difficulty. A friend who joins a full room takes the last bot's seat. The host also sees "Keep Oh Sheet! open while you host: the game runs on your phone".
 3. Choosing face-up cards: you hold 6 and your 3 face-down cards sit on the table. Tap a hand card, or pull it up, to place it face up on the next empty face-down card; tap a placed card to take it back into your hand. The message says how many are left ("Choose 1 more to put face up", short enough for two lines between the side seats), and the Ready button stays greyed out, reading "Ready (2 of 3)", until exactly 3 are placed. A fourth card is refused. A timer applies online. Opponents show "6 in hand" while they choose. Bots put their face-up cards down where you can watch: one card at a time, a random bot each time, about half a second apart.
 4. Table: the main game screen (below).
@@ -253,11 +253,11 @@ From launch, the game is free to try and then costs £0.99 once to keep playing.
 
 **Monetisation**
 
-- Solo play against bots is free and unlimited, with every difficulty. Only online games are limited: the first 10 are free, and each counts for every phone dealt into it, whether hosting or joining. A game counts once it is dealt, whether it is finished, left or abandoned.
-- After 10 online games, a one-off £0.99 in-app purchase unlocks unlimited online play for good, including every later update (house rules in v1.1 included). It is the only purchase in the game.
-- Home shows the online games left ("7 free online games left") from the start, so the paywall is never a surprise. When none are left, a player can't create or join a room: Private room and Join with code open the unlock screen instead. A game already in progress always plays to the end; if that was a player's last free game, they leave the room when it ends and see the unlock screen, and can join again once unlocked. Solo play is never blocked.
-- The free-game count is kept on the phone, like the profile, so a reinstall resets it. That is accepted: it costs little and needs no account. The unlock itself comes from the store, so Restore purchases on a new phone or after a reinstall brings it back.
-- Purchases go through the App Store and Google Play only, which handle parental approval (Ask to Buy, Family Link) for children.
+- Solo play against bots is free and unlimited, with every difficulty. Private rooms are locked until the unlock is bought: there are no free online games, and a player needs the unlock both to host a room and to join one.
+- A one-off £0.99 in-app purchase unlocks unlimited online play for good, including every later update (house rules in v1.1 included). It is the only purchase in the game.
+- Tapping the locked Private room or Join with code opens a popup saying plainly what the unlock gets you, as a list of ticks (private rooms on your own phones, only people with your code can join, 2 to 5 players with bots to fill seats, quick emotes and no chat with strangers, one payment for good including updates, no ads and bot games stay free), with the store's price on the Unlock button, Restore purchase and Not now. Once it's bought there, the player carries straight on to the room they asked for. Solo play is never blocked.
+- The unlock comes from the store, so Restore purchases on a new phone or after a reinstall brings it back.
+- Purchases go through the App Store and Google Play only, which handle parental approval (Ask to Buy, Family Link) for children. On Google Play the unlock is the one-time product `unlock_online` (Play Billing Library 8). The app checks the store quietly at launch, so an unlock redeemed with a Play promo code (how friends and family get it free) or paid for later shows up without pressing Restore. Purchases are checked on the phone only.
 - No ads, loot boxes or paid currency, ever: the 3+ age rating and store review stay simple.
 
 ## Privacy
@@ -269,7 +269,7 @@ The game collects as little as it can: nothing about a player is stored anywhere
 | Data | Where it lives | How long |
 | --- | --- | --- |
 | Display name and avatar | On the phone; passed through the relay to the other phones in the room for each online game | On the phone until changed or the app is deleted; on the other phones only while the room exists; never stored by the relay |
-| Free-game count, solo save, settings | On the phone only | Until the app is deleted or the profile is reset |
+| Unlock flag, solo save, settings | On the phone only | Until the app is deleted or the profile is reset |
 | Online game in progress | The host's phone (saved), the backup host's phone (in memory) | Until the game ends |
 | Rejoin token | The host's phone, in memory | Until the room closes |
 | IP address | Seen by the relay while connected, as any online service is | Not written to logs or storage |
@@ -284,7 +284,7 @@ The game collects as little as it can: nothing about a player is stored anywhere
 - No profiling, location, nudges or pressure tactics. The unlock screen shows the price plainly, with no countdowns, offers or pop-ups mid-game.
 - A short data protection impact assessment (DPIA) is written before launch, recording the points above.
 
-**Player rights:** deleting the app removes everything; Settings also has Reset profile, which clears the name, avatar and solo save from the phone (not the unlock or the free-game count). The relay holds nothing to hand over or delete, so a data request can be answered by explaining that, within a month, by email.
+**Player rights:** deleting the app removes everything; Settings also has Reset profile, which clears the name, avatar and solo save from the phone (not the unlock). The relay holds nothing to hand over or delete, so a data request can be answered by explaining that, within a month, by email.
 
 **Before launch**
 
@@ -303,7 +303,7 @@ Recommended: an all-C# stack. One rules-engine library runs on every phone, for 
 | Rooms | .NET class library on top of the engine: the room messages and the host's game (bots, moves, sending each player their view), no UI | The relay tests play whole online games through it, host, guests and bots |
 | Client | .NET MAUI (Blazor Hybrid or native views) with SkiaSharp for the table | Existing MAUI experience and store pipeline; SkiaSharp handles card animation at 60 fps |
 | Relay | ASP.NET Core + SignalR hub that maps room codes to connections and forwards messages, nothing more | WebSockets with reconnect built in; same language as the app |
-| Storage | On the phone: profile, free-game count, solo save, and the host's online game. On the relay: only which connections are in which room, in memory; no database and no Redis | Nothing personal is kept, which keeps privacy duties small |
+| Storage | On the phone: profile, unlock flag, solo save, and the host's online game. On the relay: only which connections are in which room, in memory; no database and no Redis | Nothing personal is kept, which keeps privacy duties small |
 | Hosting | One small container on Fly.io (oh-sheet-relay.fly.dev, London), stopped while nobody is connected | Scales to zero while small; a restart only drops connections, which reconnect, and loses no games |
 | Analytics | None. Crash reports come from the platforms' own reporting (Xcode Organizer, Play Console Android vitals), with no SDK in the app | No device identifiers leave the phone; no consent prompts, even for under-13s |
 

@@ -10,23 +10,7 @@
     }
     else
     {
-        <h1>@(Unlock.FreeGamesLeft == 0 ? "That's your 10 free online games" : "Unlock online play")</h1>
-        <p class="muted">One payment unlocks unlimited online games with family and friends for good, including every update. Games against bots are always free. No ads, ever.</p>
-        <div class="price">£0.99</div>
-        <button class="btn" disabled="@busy" @onclick="Buy">Unlock</button>
-        <p class="error">@message</p>
+        <UnlockOffer OnUnlocked="StateHasChanged" />
     }
     <button class="btn-ghost" @onclick='() => Nav.NavigateTo("")'>Back</button>
 </main>
-
-@code {
-    private bool busy;
-    private string? message;
-
-    private async Task Buy()
-    {
-        busy = true;
-        message = await Unlock.BuyAsync();
-        busy = false;
-    }
-}

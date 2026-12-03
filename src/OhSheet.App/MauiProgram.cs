@@ -13,7 +13,11 @@ public static class MauiProgram
 		builder.Services.AddMauiBlazorWebView();
 
 		builder.Services.AddSingleton<Profile>();
+#if ANDROID
+		builder.Services.AddSingleton<IPurchases, PlayPurchases>();   // Google Play Billing
+#else
 		builder.Services.AddSingleton<IPurchases, StorePurchasesNotSetUp>();
+#endif
 		builder.Services.AddSingleton<Unlock>();
 		builder.Services.AddSingleton<SoloGame>();
 		builder.Services.AddSingleton<RelayAddress>();

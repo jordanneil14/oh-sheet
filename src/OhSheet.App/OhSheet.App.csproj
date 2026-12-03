@@ -60,6 +60,11 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     </ItemGroup>
 
+    <!-- Google Play Billing, for the £0.99 online unlock. Android only: the Windows build isn't sold in a store. -->
+    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+        <PackageReference Include="Xamarin.Android.Google.BillingClient" Version="8.0.0" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\OhSheet.Engine\OhSheet.Engine.csproj" />
         <ProjectReference Include="..\OhSheet.Rooms\OhSheet.Rooms.csproj" />

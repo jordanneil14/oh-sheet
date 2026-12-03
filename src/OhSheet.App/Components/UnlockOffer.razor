@@ -1,0 +1,58 @@
+@inject Unlock Unlock
+
+@* What the £0.99 unlock gets you, plainly, with the store's own price (spec: no countdowns, offers or pressure). Shown
+   in a popup from Home when a locked Private room or Join with code is tapped, and on the unlock screen. *@
+<div class="unlock-offer">
+    <h2 id="@TitleId">Play with family and friends</h2>
+    <ul class="ticks">
+        @foreach (var reason in Reasons)
+        {
+            <li><span class="tick" aria-hidden="true">✓</span><span>@reason</span></li>
+        }
+    </ul>
+    <button class="btn btn-primary btn-block" disabled="@busy" @onclick="Buy">
+        @(busy ? "One moment…" : $"Unlock for {price ?? "£0.99"}")
+    </button>
+    @* Brings the unlock back on a new phone or after a reinstall, and picks up a promo code redeemed in the store. *@
+    <button class="btn-ghost btn-block" disabled="@busy" @onclick="Restore">Restore purchase</button>
+    @if (message is not null)
+    {
+        <p class="error" role="status">@message</p>
+    }
+</div>
+
+@code {
+    private static readonly string[] Reasons =
+    [
+        "Private rooms: play together on your own phones, wherever you are",
+        "Only people with your 4-letter code can join",
+        "2 to 5 players, with bots to fill empty seats",
+        "Quick emotes to react, and no chat with strangers",
+        "One payment, yours for good, including every update",
+        "No ads, ever. Games against bots stay free",
+    ];
+
+    /// <summary>The heading's id, so a popup can name itself after it.</summary>
+    [Parameter] public string TitleId { get; set; } = "unlockTitle";
+
+    /// <summary>Called once the unlock is bought or restored.</summary>
+    [Parameter] public EventCallback OnUnlocked { get; set; }
+
+    private bool busy;
+    private string? message;
+    private string? price;
+
+    protected override async Task OnInitializedAsync() => price = await Unlock.PriceAsync();
+
+    private Task Buy() => Run(Unlock.BuyAsync);
+    private Task Restore() => Run(Unlock.RestoreAsync);
+
+    private async Task Run(Func<Task<string?>> action)
+    {
+        busy = true;
+        message = null;
+        message = await action();
+        busy = false;
+        if (Unlock.IsUnlocked) await OnUnlocked.InvokeAsync();
+    }
+}
