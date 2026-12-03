@@ -37,7 +37,11 @@
             </div>
             @if (Room.Me == PrivateRoom.Role.Host)
             {
-                <button class="btn-ghost btn-block" @onclick="Share">Share the code</button>
+                @* The link opens the app straight into this room on a phone that has it, and shows the code otherwise. *@
+                <div class="share-row">
+                    <button class="btn-ghost" @onclick="Share">Share</button>
+                    <button class="btn-ghost" @onclick="CopyLink">@(copied ? "Link copied ✓" : "Copy invite link")</button>
+                </div>
             }
 
             @if (Room.Status is { } status)
@@ -164,8 +168,20 @@
     private Task Share() => Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new ShareTextRequest
     {
         Title = "Join my Oh Sheet! game",
-        Text = $"Join my Oh Sheet! game: open the app, tap Join with Code and enter {Room.Code}",
+        Text = $"Join my Oh Sheet! game: {InviteLink.For(Room.Code!)}\nOr open Oh Sheet!, tap Join with Code and enter {Room.Code}",
     });
+
+    private bool copied;
+
+    /// <summary>Puts the invite link on the clipboard, to paste into any chat; the button says so for a moment.</summary>
+    private async Task CopyLink()
+    {
+        await Clipboard.Default.SetTextAsync(InviteLink.For(Room.Code!));
+        copied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        copied = false;
+    }
 
     private async Task Leave()
     {

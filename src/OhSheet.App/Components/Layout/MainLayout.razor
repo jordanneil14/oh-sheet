@@ -1,3 +1,24 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject Invites Invites
+@inject NavigationManager Nav
 
 @Body
+
+@code {
+    // An invite link that opened the app (at launch, or while it's running) goes through Home, which checks the
+    // profile and unlock before joining, the same as tapping Join with Code.
+    protected override void OnInitialized() => Invites.Arrived += OnInvite;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) OnInvite();
+    }
+
+    private void OnInvite() => InvokeAsync(() =>
+    {
+        if (Invites.Pending is { } code) Nav.NavigateTo($"?invite={code}");
+    });
+
+    public void Dispose() => Invites.Arrived -= OnInvite;
+}

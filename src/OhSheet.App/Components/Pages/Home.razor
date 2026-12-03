@@ -2,6 +2,7 @@
 @inject Profile Profile
 @inject SoloGame Game
 @inject Unlock Unlock
+@inject Invites Invites
 @inject NavigationManager Nav
 
 @if (ready)
@@ -100,6 +101,14 @@
     // Private rooms need the unlock: until it's bought, hosting or joining opens the popup instead. Once it's bought
     // there, the player carries straight on to the room they asked for. Solo play is never limited.
     private string? offerFor;
+
+    /// <summary>Set when an invite link opened the app: it goes on to join that room, like tapping Join with Code.</summary>
+    [SupplyParameterFromQuery(Name = "invite")] public string? Invite { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Invite is not null && Invite == Invites.Pending) StartRoom("join");
+    }
 
     private void StartRoom(string page)
     {

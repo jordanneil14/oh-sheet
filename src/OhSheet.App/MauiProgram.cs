@@ -22,6 +22,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<SoloGame>();
 		builder.Services.AddSingleton<RelayAddress>();
 		builder.Services.AddSingleton<PrivateRoom>();
+		builder.Services.AddSingleton<Invites>();
 
 #if DEBUG
 		builder.Services.AddBlazorWebViewDeveloperTools();

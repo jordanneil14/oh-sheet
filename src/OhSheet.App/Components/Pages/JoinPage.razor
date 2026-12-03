@@ -1,5 +1,6 @@
 @page "/join"
 @inject PrivateRoom Room
+@inject Invites Invites
 @inject NavigationManager Nav
 
 <main class="menu-shell">
@@ -31,6 +32,14 @@
     private string code = "";
     private string? error;
     private bool busy;
+
+    // Opened from an invite link: the code is filled in and the join starts straight away.
+    protected override async Task OnInitializedAsync()
+    {
+        if (Invites.Take() is not { } invited) return;
+        code = invited;
+        await Join();
+    }
 
     private static string Clean(string s) => new(s.Where(char.IsLetter).Select(char.ToUpperInvariant).ToArray());
 
