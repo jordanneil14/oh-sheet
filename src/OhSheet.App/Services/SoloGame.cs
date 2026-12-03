@@ -49,6 +49,10 @@ public sealed class SoloGame(Profile profile) : ITable
     public int? Thinking { get; private set; }
     /// <summary>Solo games have no turn timer.</summary>
     public TurnTimer? Timer => null;
+    /// <summary>No emotes against bots: they're for playing with people.</summary>
+    public IReadOnlyDictionary<int, Emote> Emotes { get; } = new Dictionary<int, Emote>();
+    public bool CanEmote => false;
+    public void SendEmote(string id) { }
 
     /// <summary>How strong this game's bots are; kept for rematches and saved with the game.</summary>
     public Difficulty Difficulty { get; private set; }

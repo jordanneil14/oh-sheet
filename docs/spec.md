@@ -248,7 +248,7 @@ From launch, the game is free to try and then costs £0.99 once to keep playing.
 
 **Social**
 
-- Quick emotes during play (MVP): 6 presets. There is no text chat of any kind.
+- Quick emotes during play (MVP): 6 presets, each an emoji with a short label: 👏 Nice one!, 😂 Ha!, 😱 Oh no!, 🤞 Come on…, 😎 Easy, 😠 Argh! The one sent shows as a bubble over the sender's seat for about 2 seconds. There is no text chat of any kind.
 - No stats, achievements, XP, levels, friends list or room history: each game stands on its own.
 
 **Monetisation**

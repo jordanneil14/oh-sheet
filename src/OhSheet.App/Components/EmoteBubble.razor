@@ -1,0 +1,11 @@
+@* An emote someone just sent, over their seat (or your own cards) for a couple of seconds. Keyed on the emote, so a
+   different one pops in afresh. Screen readers hear who sent what. *@
+<div class="emote-bubble" @key="Emote" role="status" aria-label="@($"{Who}: {Emote.Label}")">
+    <span class="emoji" aria-hidden="true">@Emote.Emoji</span>
+    <span aria-hidden="true">@Emote.Label</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Emote Emote { get; set; } = default!;
+    [Parameter, EditorRequired] public string Who { get; set; } = "";
+}

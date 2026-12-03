@@ -45,6 +45,7 @@ public sealed class PrivateRoom
     private string? _backupConnection;
     // Host only: more than 5 messages a second from one guest are ignored; the last game reported as finished.
     private readonly FloodGate _flood = new();
+    private EmoteGate _emoteGate = new();
     private int _reportedGame;
     // Guest only: the backup, if this phone is the backup host, and whether to say who the new host is.
     private HostBackup? _backup;
@@ -57,7 +58,7 @@ public sealed class PrivateRoom
         this.relay = relay;
         this.solo = solo;
         this.unlock = unlock;
-        Table = new RoomTable(SendMove, dealt: unlock.RecordGameDealt);
+        Table = new RoomTable(SendMove, dealt: unlock.RecordGameDealt, emote: SendEmote);
     }
 
     /// <summary>The game in this room as this phone shows it; empty until the host deals.</summary>
@@ -264,7 +265,7 @@ public sealed class PrivateRoom
         if (_connection is { State: HubConnectionState.Connected } c) _ = c.InvokeAsync("GameFinished");
     }
 
-    /// <summary>A guest's message reaching the host: a move, or a hello to this phone as the new host.</summary>
+    /// <summary>A guest's message reaching the host: a move, an emote, or a hello to this phone as the new host.</summary>
     private void OnFromPlayer(string connection, string json)
     {
         if (Me != Role.Host || !_flood.Allow(connection) || RoomMessage.FromJson(json) is not { } message) return;
@@ -273,8 +274,13 @@ public sealed class PrivateRoom
             Welcome(connection, hello);
             return;
         }
-        if (message is not { Type: RoomMessage.MoveType, Move: { } move }) return;
         var token = _guests.FirstOrDefault(g => g.Connection == connection).Hello?.Token;
+        if (message is { Type: RoomMessage.EmoteType, Emote: { } emoteId })
+        {
+            if (_game?.SeatOf(token) is >= 0 and var from) HostEmote(from, emoteId);
+            return;
+        }
+        if (message is not { Type: RoomMessage.MoveType, Move: { } move }) return;
         if (_game?.SeatOf(token) is not (>= 0 and var seat)) return;
         if (_game.Apply(seat, move) is { } error && _connection is { State: HubConnectionState.Connected } c)
             _ = c.InvokeAsync("ToPlayer", connection, RoomMessage.Refused(error).ToJson());
@@ -288,6 +294,29 @@ public sealed class PrivateRoom
         if (_connection is not { State: HubConnectionState.Connected } c) return "Reconnecting… try again in a moment.";
         _ = c.InvokeAsync("ToHost", RoomMessage.ForMove(move).ToJson());
         return null;
+    }
+
+    /// <summary>This phone's emote: the host shows and passes on its own; a guest sends it to the host.</summary>
+    private void SendEmote(string id)
+    {
+        if (Me == Role.Host)
+        {
+            if (_game?.SeatOf(_myHello?.Token) is >= 0 and var seat) HostEmote(seat, id);
+        }
+        else if (_connection is { State: HubConnectionState.Connected } c)
+            _ = c.InvokeAsync("ToHost", RoomMessage.ForEmote(id).ToJson());
+    }
+
+    /// <summary>
+    /// An emote from a seat at the table: only one from the list, and not too often (<see cref="EmoteGate"/>). It shows
+    /// here and goes to everyone, the sender included, over the sender's seat.
+    /// </summary>
+    private void HostEmote(int seat, string id)
+    {
+        if (_emoteGate.Allow(seat, id) is not { } emote) return;
+        Table.ShowEmote(seat, emote);
+        if (_connection is { State: HubConnectionState.Connected } c)
+            _ = c.InvokeAsync("ToEveryone", RoomMessage.ForEmote(emote.Id, seat).ToJson());
     }
 
     /// <summary>The host's lobby: the host first, then guests in the order they joined, then bots. Sent to every guest.</summary>
@@ -419,6 +448,9 @@ public sealed class PrivateRoom
                 break;
             case { Type: RoomMessage.RefusedType, Error: { } error }:
                 Table.Refused(error);
+                break;
+            case { Type: RoomMessage.EmoteType, Emote: { } emoteId, Seat: { } seat }:
+                if (Emotes.Find(emoteId) is { } shown) Table.ShowEmote(seat, shown);
                 break;
             case { Type: RoomMessage.BackupType, Backup: { } backup }:
                 _backup = backup;   // kept in memory only, never shown
@@ -603,6 +635,7 @@ public sealed class PrivateRoom
             ClosedReason = null;
             OutOfFreeGames = false;
             _reportedGame = 0;
+            _emoteGate = new EmoteGate();
         }
         if (connection is not null)
         {

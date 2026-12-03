@@ -33,6 +33,10 @@
                         <span class="name">@info.Name</span>
                     </div>
                     <span class="count @(Game.Thinking == seat ? "thinking" : "")">@SeatStatus(seat)</span>
+                    @if (Game.Emotes.TryGetValue(seat, out var theirs))
+                    {
+                        <EmoteBubble Emote="theirs" Who="@info.Name" />
+                    }
                     <div class="tbl">
                         @for (var i = 0; i < 3; i++)
                         {
@@ -90,6 +94,10 @@
         </div>
 
         <section class="mine" @ref="mineEl" aria-label="Your table cards" data-mode="@(myTurn && me.Source == Source.FaceDown && !S.MustPickUp ? "down" : "")">
+            @if (Game.Emotes.TryGetValue(S.Seat, out var mine))
+            {
+                <EmoteBubble Emote="mine" Who="You" />
+            }
             @for (var i = 0; i < 3; i++)
             {
                 var up = me.FaceUp[i];
@@ -152,6 +160,25 @@
         {
             <button class="leave-btn" aria-label="Leave the game" title="Leave the game" @onclick="AskLeave"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M15 8l4 4-4 4" /><path d="M19 12H9" /></svg></button>
             <button class="leave-btn settings-btn" aria-label="Settings" title="Settings" @onclick="() => showSettings = true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg></button>
+            @if (Game.CanEmote)
+            {
+                @* Online only: the 6 quick emotes, the only way players talk to each other. *@
+                <button class="leave-btn emote-btn" aria-label="Send an emote" title="Send an emote" aria-expanded="@(showEmotes ? "true" : "false")"
+                        @onclick="() => showEmotes = !showEmotes"><span aria-hidden="true">😀</span></button>
+                @if (showEmotes)
+                {
+                    <div class="emote-tray" role="group" aria-label="Emotes">
+                        @foreach (var e in Emotes.All)
+                        {
+                            var emote = e;
+                            <button disabled="@EmoteCoolingDown" @onclick="() => SendEmote(emote)">
+                                <span class="emoji" aria-hidden="true">@emote.Emoji</span>
+                                <span>@emote.Label</span>
+                            </button>
+                        }
+                    </div>
+                }
+            }
         }
 
         @if (showSettings)
@@ -243,6 +270,21 @@
     private DotNetObjectReference<TablePage>? self;
     private bool askLeave;
     private bool showSettings;
+    private bool showEmotes;
+    private DateTime emoteSentAt;
+
+    // The host only passes on one emote every 2 seconds per player; the buttons wait too, so a tap is never lost.
+    private bool EmoteCoolingDown => DateTime.UtcNow - emoteSentAt < Emotes.Cooldown;
+
+    private async Task SendEmote(Emote emote)
+    {
+        if (EmoteCoolingDown) return;
+        emoteSentAt = DateTime.UtcNow;
+        showEmotes = false;
+        Game.SendEmote(emote.Id);
+        await Task.Delay(Emotes.Cooldown);
+        StateHasChanged();   // the buttons are ready again
+    }
     private DateTime lastPileTap;
 
     /// <summary>A game in a private room ("/room/table"), run by the host's phone; otherwise a solo game.</summary>

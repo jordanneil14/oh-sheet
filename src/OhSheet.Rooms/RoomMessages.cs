@@ -55,7 +55,7 @@ public sealed record GameUpdate(
 
 /// <summary>
 /// Messages between phones in a room. The relay passes them through as strings and never reads them; the host's phone
-/// is the only one that decides anything. Guests send their moves, and say hello again when a new host takes over.
+/// is the only one that decides anything. Guests send their moves and emotes, and say hello again when a new host takes over.
 /// </summary>
 public sealed record RoomMessage(
     string Type,
@@ -64,7 +64,9 @@ public sealed record RoomMessage(
     Move? Move = null,
     string? Error = null,
     Hello? Hello = null,
-    HostBackup? Backup = null)
+    HostBackup? Backup = null,
+    string? Emote = null,
+    int? Seat = null)
 {
     /// <summary>Host to everyone: the lobby.</summary>
     public const string LobbyType = "lobby";
@@ -78,6 +80,8 @@ public sealed record RoomMessage(
     public const string HelloType = "hello";
     /// <summary>Host to the backup host: everything needed to take over.</summary>
     public const string BackupType = "backup";
+    /// <summary>Guest to host: an emote to send (<see cref="Emote"/> only). Host to everyone: show it over <see cref="Seat"/>.</summary>
+    public const string EmoteType = "emote";
 
     public static RoomMessage ForLobby(LobbyView lobby) => new(LobbyType, Lobby: lobby);
     public static RoomMessage ForGame(GameUpdate update) => new(GameType, Game: update);
@@ -85,6 +89,7 @@ public sealed record RoomMessage(
     public static RoomMessage Refused(string error) => new(RefusedType, Error: error);
     public static RoomMessage ForHello(Hello hello) => new(HelloType, Hello: hello);
     public static RoomMessage ForBackup(HostBackup backup) => new(BackupType, Backup: backup);
+    public static RoomMessage ForEmote(string id, int? seat = null) => new(EmoteType, Emote: id, Seat: seat);
 
     public string ToJson() => JsonSerializer.Serialize(this, RoomJson.Default.RoomMessage);
 

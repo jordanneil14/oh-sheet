@@ -256,6 +256,18 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
 
 /* Sits below the Leave button. Two classes so it wins over .leave-btn's own top, which comes later in the file. */
 .leave-btn.settings-btn { top: calc(env(safe-area-inset-top, 0px) + 62px); }
+.leave-btn.emote-btn { top: calc(env(safe-area-inset-top, 0px) + 114px); font-size: 21px; line-height: 1; }
+/* Quick emotes: a tray of 6 beside the button, and a bubble over the sender's cards for 2 seconds. */
+.emote-tray { position: absolute; right: 60px; top: calc(env(safe-area-inset-top, 0px) + 100px); z-index: 11; display: grid; grid-template-columns: repeat(3, 72px); gap: 6px; padding: 8px; border-radius: 16px; background: var(--felt); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.emote-tray button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; font-size: 11px; font-weight: 600; color: var(--card); }
+.emote-tray button:active:not(:disabled) { background: rgba(0, 0, 0, .25); }
+.emote-tray button:disabled { opacity: .4; }
+.emote-tray .emoji { font-size: 26px; line-height: 1.1; }
+.emote-bubble { position: absolute; left: 50%; top: 58%; z-index: 20; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); pointer-events: none; animation: emote-pop .25s ease-out; }
+.emote-bubble .emoji { font-size: 22px; line-height: 1; }
+.mine { position: relative; }
+.mine .emote-bubble { top: 50%; }
+@keyframes emote-pop { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 /* Once 3 cards are face up, Ready pulses to show it's the next thing to tap. */
 .ready:not(:disabled) { animation: ready-pulse 1.1s ease-in-out infinite; }
 /* On your turn the banner turns gold and pulses like the Ready button, so it's hard to miss. */
@@ -298,4 +310,5 @@ h1, h2 { font-family: var(--ui); font-weight: 700; letter-spacing: -0.01em; marg
     .ready:not(:disabled) { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
     .banner.my-turn { animation: none; }
     .deck.must-draw { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
+    .emote-bubble { animation: none; }
 }

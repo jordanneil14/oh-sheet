@@ -17,6 +17,12 @@ public interface ITable
     int? Thinking { get; }
     /// <summary>The online turn timer (or face-up timer) for whoever must act now; null when there is none.</summary>
     TurnTimer? Timer { get; }
+    /// <summary>The emotes showing now, over the seats that sent them (online only).</summary>
+    IReadOnlyDictionary<int, Emote> Emotes { get; }
+    /// <summary>Whether this table has emotes: online games do, solo games against bots don't.</summary>
+    bool CanEmote { get; }
+    /// <summary>Sends one of the quick emotes (<see cref="Rooms.Emotes.All"/>) to everyone at the table.</summary>
+    void SendEmote(string id);
     event Action? Changed;
 
     /// <summary>
@@ -37,14 +43,19 @@ public sealed class RoomTable : ITable
 {
     private readonly Func<Move, string?> _send;
     private readonly Action? _dealt;
+    private readonly Action<string>? _emote;
+    private readonly Dictionary<int, Emote> _emotes = [];
+    private readonly Dictionary<int, CancellationTokenSource> _emoteTimers = [];
     private CancellationTokenSource? _toastTimer;
 
     /// <param name="send">Makes or sends a move; returns a reason if it was refused straight away.</param>
     /// <param name="dealt">Called once when this phone is dealt into a new game (it counts towards the free games).</param>
-    public RoomTable(Func<Move, string?> send, Action? dealt = null)
+    /// <param name="emote">Sends an emote (to the host, or from the host to everyone).</param>
+    public RoomTable(Func<Move, string?> send, Action? dealt = null, Action<string>? emote = null)
     {
         _send = send;
         _dealt = dealt;
+        _emote = emote;
     }
 
     public PlayerView? View { get; private set; }
@@ -53,6 +64,8 @@ public sealed class RoomTable : ITable
     public string? Toast { get; private set; }
     public int? Thinking { get; private set; }
     public TurnTimer? Timer { get; private set; }
+    public IReadOnlyDictionary<int, Emote> Emotes => _emotes;
+    public bool CanEmote => _emote is not null && View is not null;
     /// <summary>Which game in the room this is (see <see cref="GameUpdate.Number"/>); 0 before the first deal.</summary>
     public int Number { get; private set; }
     private int Step { get; set; }
@@ -100,6 +113,25 @@ public sealed class RoomTable : ITable
         return false;
     }
 
+    public void SendEmote(string id)
+    {
+        if (View is not null) _emote?.Invoke(id);
+    }
+
+    /// <summary>Shows <paramref name="emote"/> over <paramref name="seat"/> for a couple of seconds; a newer one replaces it.</summary>
+    public async void ShowEmote(int seat, Emote emote)
+    {
+        if (View is null || seat < 0 || seat >= View.PlayerCount) return;
+        if (_emoteTimers.Remove(seat, out var old)) old.Cancel();
+        var cts = _emoteTimers[seat] = new CancellationTokenSource();
+        _emotes[seat] = emote;
+        Changed?.Invoke();
+        try { await Task.Delay(Rooms.Emotes.ShowFor, cts.Token); } catch (TaskCanceledException) { return; }
+        _emoteTimers.Remove(seat);
+        _emotes.Remove(seat);
+        Changed?.Invoke();
+    }
+
     /// <summary>The host turned down one of this phone's moves.</summary>
     public async void Refused(string error)
     {
@@ -121,6 +153,9 @@ public sealed class RoomTable : ITable
         Step = 0;
         Thinking = null;
         Timer = null;
+        foreach (var cts in _emoteTimers.Values) cts.Cancel();
+        _emoteTimers.Clear();
+        _emotes.Clear();
         Banner = "";
         Toast = null;
         Changed?.Invoke();
