@@ -18,7 +18,7 @@ public static class BotFactory
 /// <summary>
 /// What Normal and Hard bots share: they put their power cards and highest cards face up and keep the low ones in
 /// hand, always play every card they hold of the chosen rank, draw and pick up when they must, flip a random card in
-/// blind play, and, stuck with an empty hand, take their lowest face-up card(s) into hand rather than pick up (so
+/// blind play, and, stuck with an empty hand, take their lowest face-up card(s) into hand before picking up (so
 /// they never loop). Which rank to play is up to each level.
 /// </summary>
 public abstract class PlanningBot(Random rng) : IBot

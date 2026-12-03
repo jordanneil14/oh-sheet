@@ -14,7 +14,7 @@ public interface IBot
 /// Easy (MVP): plays every card it holds of the lowest legal rank in one go, from its hand or its face-up cards.
 /// It never saves power cards, so a 2, 7, 8 or 10 goes as soon as it is the lowest card it can play. It picks its
 /// 3 face-up cards at random. When nothing is legal it takes its lowest face-up card(s) into its hand if its hand
-/// is empty, otherwise picks up the pile. It flips a random face-down card in blind play.
+/// is empty, then picks up the pile (taking doesn't end the turn). It flips a random face-down card in blind play.
 /// It never forfeits.
 /// </summary>
 public sealed class EasyBot(Random rng) : IBot
@@ -47,8 +47,8 @@ public sealed class EasyBot(Random rng) : IBot
             return plays.Where(p => p.Cards[0].Rank == lowest).MaxBy(p => p.Cards.Length);
         }
 
-        // Stuck on its face-up cards: take the lowest of them into the hand rather than pick up the pile, so a later
-        // pick-up isn't followed by playing the same cards straight back. Each take uses up face-up cards for good,
+        // Stuck on its face-up cards: take the lowest of them into the hand first (it then has to pick up the pile), so
+        // the pick-up isn't followed by playing the same cards straight back. Each take uses up face-up cards for good,
         // so this can only happen a few times a game.
         var takes = legal.OfType<TakeFaceUp>().ToList();
         if (takes.Count > 0)

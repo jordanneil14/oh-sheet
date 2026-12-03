@@ -122,11 +122,11 @@
 
         @if (me.Hand.IsEmpty && myTurn && me.Source == Source.FaceUp && !S.MustPickUp)
         {
-            @* Instead of playing or picking up, an empty hand may take face-up card(s) of one rank back into it. *@
+            @* An empty hand may take face-up card(s) of one rank back into it; it stays your turn, so they then go down or the pile comes up. *@
             var taking = selected.Where(c => me.FaceUp.Contains(c)).ToArray();
             <div class="hand-empty take-up">
                 <button class="btn-ghost" disabled="@(taking.Length == 0)" @onclick="() => TakeIntoHand(taking)">@TakeLabel(taking)</button>
-                <span>Tap face-up cards of one rank, then take them into your hand instead of picking up the pile</span>
+                <span>Tap face-up cards of one rank to take them into your hand. Then play them, or pick up the pile if they can't go</span>
             </div>
         }
         else if (me.Hand.IsEmpty)

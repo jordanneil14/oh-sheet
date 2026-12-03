@@ -231,14 +231,40 @@ public class LegalMovesTests
 public class TakeFaceUpTests
 {
     [Fact]
-    public void An_empty_hand_can_take_one_face_up_card_and_the_turn_passes()
+    public void An_empty_hand_can_take_one_face_up_card_and_it_stays_their_turn()
     {
         var g = Playing(["", "3H"], pile: "AH", faceUp: ["4S 5S 6S", "QS"]).Do(0, new TakeFaceUp(C("4S")));
 
         Assert.Equal([C("4S")], g.Players[0].Hand);
         Assert.Equal(new Card?[] { null, C("5S"), C("6S") }, g.Players[0].FaceUp.ToArray());
         Assert.Equal([C("AH")], g.PlayPile);   // the pile stays put
+        Assert.Equal(0, g.Current);            // still their go: the card has to go down, or the pile comes up
+    }
+
+    [Fact]
+    public void A_taken_card_that_can_go_must_be_played_before_the_turn_moves_on()
+    {
+        var g = Playing(["", "3H"], pile: "4D", faceUp: ["9S 5S 6S", "QS"]).Do(0, new TakeFaceUp(C("9S")));
+
+        var legal = Rules.LegalMoves(g, 0);
+        Assert.Contains(legal, m => m is Play p && p.Cards.SequenceEqual([C("9S")]));
+        Assert.DoesNotContain(legal, m => m is TakeFaceUp);
+        Assert.NotNull(g.Refused(0, new TakeFaceUp(C("5S"))));   // the hand isn't empty any more
+
+        g = g.Do(0, P("9S"));
+        Assert.Equal(C("9S"), g.PlayPile[^1]);
         Assert.Equal(1, g.Current);
+    }
+
+    [Fact]
+    public void A_taken_card_that_can_t_go_means_picking_up_the_pile_and_playing_on()
+    {
+        var g = Playing(["", "3H"], pile: "AH", faceUp: ["4S 5S 6S", "QS"]).Do(0, new TakeFaceUp(C("4S")));
+
+        Assert.Equal(["PickUp", "Forfeit"], Rules.LegalMoves(g, 0).Select(m => m.GetType().Name));
+        g = g.Do(0, new PickUp());
+        Assert.Equal(0, g.Current);
+        Assert.Equal(2, g.Players[0].Hand.Count);   // the 4 they took, and the ace from the pile
     }
 
     [Fact]

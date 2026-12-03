@@ -256,15 +256,15 @@ public static class Rules
         if (cards.Any(c => c.Rank != cards[0].Rank)) return Refuse(state, "Cards taken together must be the same rank.");
         if (!cards.All(c => ps.FaceUp.Contains(c))) return Refuse(state, "That card isn't one of your face-up cards.");
 
-        // Instead of playing or picking up the pile: the cards go into the hand and the turn passes on. The pile
-        // stays where it is.
+        // The cards go into the hand and it stays this player's turn: they now play from the hand onto the pile, as
+        // after any pick-up, or pick the pile up if what they took can't go.
         ps = ps with
         {
             Hand = ps.Hand.AddRange(cards),
             FaceUp = ps.FaceUp.Select(c => c is { } x && cards.Contains(x) ? null : c).ToImmutableArray(),
         };
         state = state with { Players = state.Players.SetItem(player, ps), OpeningRank = null };
-        return Accept(state with { Current = NextActive(state, player) }, [new FaceUpTaken(player, cards)]);
+        return Accept(state, [new FaceUpTaken(player, cards)]);
     }
 
     /// <summary>After cards land on the pile: going out, game over, burns, 7s, and whose turn is next.</summary>

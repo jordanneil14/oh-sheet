@@ -42,13 +42,14 @@ public sealed record Play : Move
 /// </summary>
 public sealed record Draw : Move;
 
-/// <summary>Pick up the whole play pile; the turn ends.</summary>
+/// <summary>Pick up the whole play pile. It stays your turn: you then play a card from your hand.</summary>
 public sealed record PickUp : Move;
 
 /// <summary>
-/// With an empty hand: take one face-up card, or several of the same rank, back into the hand instead of playing
-/// or picking up the pile. The turn ends. It gives a stuck player something else to play after a later pick-up,
-/// so they don't have to hand the same cards straight back (the pick-up loop).
+/// With an empty hand: take one face-up card, or several of the same rank, back into the hand. It stays your turn:
+/// you then play from your hand onto the pile, or pick the pile up if what you took can't go. Taking a card that
+/// can't go before picking up gives a stuck player something else to play afterwards, so they don't have to hand
+/// the same cards straight back (the pick-up loop).
 /// </summary>
 public sealed record TakeFaceUp : Move
 {
