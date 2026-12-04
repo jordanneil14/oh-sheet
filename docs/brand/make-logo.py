@@ -1,4 +1,4 @@
-# Builds logo mock-ups: the fan of 3â™£ 7â™¦ Kâ™  drawn like the in-game cards, with and without the table piles.
+# Builds logo mock-ups: the fan of 3♣ 7♦ K♠ drawn like the in-game cards, with and without the table piles.
 import pathlib, re
 # Run: python docs/brand/make-logo.py. It writes the SVGs to docs/brand/out; the PNGs (app icon, splash, 512 px store
 # icon) are screenshots of launcher-render.html, splash-render.html and icon-render.html taken with headless Edge:
@@ -10,10 +10,10 @@ OUT.mkdir(exist_ok=True)
 INK, RED, BLUE, GOLD, WOOD, SKIN, CREAM, FRAME = "#1d2124", "#c23b3f", "#2f4f8f", "#efbd4a", "#8a5a2b", "#f2d3b3", "#f7f4ec", "#f2e6c8"
 FELT, FELT_DEEP = "#17483a", "#0b2a22"
 FONT = "font-family=\"'Barlow Condensed','Arial Narrow',Arial,sans-serif\" font-weight=\"700\""
-SYM = {"C": "â™£", "D": "â™¦", "S": "â™ ", "H": "â™¥"}
+SYM = {"C": "♣", "D": "♦", "S": "♠", "H": "♥"}
 
-# The in-game king, one half (40 x 50), copied from CourtFigure.razor with Kâ™  colours.
-def king_half(robe=BLUE, accent=RED, hair="#3a2a1e", mark="â™ ", mark_ink=INK):
+# The in-game king, one half (40 x 50), copied from CourtFigure.razor with K♠ colours.
+def king_half(robe=BLUE, accent=RED, hair="#3a2a1e", mark="♠", mark_ink=INK):
     return f'''
   <line x1="7" y1="10" x2="7" y2="50" stroke="{WOOD}" stroke-width="1.4"/>
   <circle cx="7" cy="9" r="1.9" fill="{GOLD}" stroke="{WOOD}" stroke-width="0.4"/>
@@ -97,14 +97,14 @@ body{{margin:0;padding:28px;background:#0e1116;color:#e8edf2;font:600 18px Segoe
 figure{{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}}
 .big{{border-radius:66px}} .small{{display:flex;align-items:center;gap:18px}} .small img{{border-radius:22%}}
 </style>
-{tile("logo-a-current.svg","A Â· Current")}{tile("logo-b-app-cards.svg","B Â· App cards, app king")}{tile("logo-c-with-piles.svg","C Â· B with the table piles")}'''
+{tile("logo-a-current.svg","A · Current")}{tile("logo-b-app-cards.svg","B · App cards, app king")}{tile("logo-c-with-piles.svg","C · B with the table piles")}'''
 (OUT / "compare.html").write_text(html, encoding="utf-8")
 print("ok")
 
 # ---------- final files for option C ----------
 logo = icon(True).replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">\n<title>Oh Sheet! app icon</title>\n'
-    '<!-- A fan of 3â™£, 7â™¦ and Kâ™  drawn like the in-game cards (the king is the game\'s Kâ™  portrait), in front of the\n'
+    '<!-- A fan of 3♣, 7♦ and K♠ drawn like the in-game cards (the king is the game\'s K♠ portrait), in front of the\n'
     '     draw, play and burnt piles. Full-bleed square: iOS and Android apply their own rounded mask.\n'
     '     Generated together with appicon.png and splash.png; edit all three together. -->', 1)
 (OUT / "icon.svg").write_text(logo, encoding="utf-8")
@@ -124,7 +124,7 @@ banner = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 150" width
   </style>
   <defs>
     <clipPath id="banner"><rect width="600" height="150" rx="16"/></clipPath>
-    <!-- Same fan as icon.svg: 3â™£, 7â™¦ and Kâ™  drawn like the in-game cards, around a pivot at (0,0). -->
+    <!-- Same fan as icon.svg: 3♣, 7♦ and K♠ drawn like the in-game cards, around a pivot at (0,0). -->
     <g id="fan">{fan()}</g>
   </defs>
   <g clip-path="url(#banner)">
@@ -164,4 +164,5 @@ body{margin:0;padding:24px;background:#e9ecef;display:flex;gap:28px;align-items:
 <div class="box s"><img src="launcher.svg"></div>
 <div class="box t"><img src="launcher.svg"></div>''', encoding="utf-8")
 print("launcher ok")
+
 
