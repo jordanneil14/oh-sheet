@@ -20,7 +20,7 @@
         <ApplicationId>com.jordanneil.ohsheet</ApplicationId>
 
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-        <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationVersion>2</ApplicationVersion>
 
         <!-- Saves use System.Text.Json over the engine's records, which relies on reflection. -->
         <TrimMode>partial</TrimMode>
